@@ -1,4 +1,4 @@
-import { Request, Response } from "express"
+import { CookieOptions, Request, Response } from "express"
 import asyncHandler from "express-async-handler";
 import User, { validateRegisterUser, validateLoginUser } from "../models/user"
 import bcrypt from "bcryptjs"
@@ -10,6 +10,16 @@ import jwt from "jsonwebtoken";
 import { UserType } from "@utils/generateTokens";
 import { generateVerificationEmailTemplate } from "@utils/templates";
 import Activity from "../models/activity";
+
+// Shared by res.cookie and res.clearCookie so the cookie is always set and cleared with the same attributes.
+// The frontend reaches the API through a same-origin /api proxy, so "strict" is safe in production.
+const refreshCookieOptions: CookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+    path: "/",
+};
+const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // matches refresh token expiresIn: "30d"
 
 interface UserBody {
     username?: string;
@@ -139,10 +149,8 @@ export const loginUser = asyncHandler(async (req: Request<{}, {}, UserBody>, res
     const refreshToken = generateRefreshToken({ _id: user._id.toString(), isAdmin: user.isAdmin });
 
     res.cookie("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-        maxAge: 7 * 24 * 60 * 60 * 1000
+        ...refreshCookieOptions,
+        maxAge: REFRESH_COOKIE_MAX_AGE,
     })
 
     res.status(200).json({
@@ -225,11 +233,7 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
         return
     }
 
-    res.clearCookie("refreshToken", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-    });
+    res.clearCookie("refreshToken", refreshCookieOptions);
 
     res.status(200).json({ message: "Logged out successfully" });
 

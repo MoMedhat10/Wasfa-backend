@@ -1,6 +1,6 @@
-import { stripe } from "lib/stripe";
-import Subscription from "models/subscription";
-import User from "models/user";
+import { stripe } from "@lib/stripe";
+import Subscription from "@models/subscription";
+import User from "@models/user";
 
 
 export const getOrCreateStripeCustomer = async (userId: string) => {

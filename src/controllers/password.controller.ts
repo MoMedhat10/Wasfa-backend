@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
-import User, { validateEmail, validateNewPassword } from "models/user";
-import VerificationToken from "models/verificationToken";
+import User, { validateEmail, validateNewPassword } from "@models/user";
+import VerificationToken from "@models/verificationToken";
 import crypto from "crypto";
 import { generateResetPasswordEmailTemplate } from "@utils/templates";
 import { sendEmail } from "@utils/sendEmail";

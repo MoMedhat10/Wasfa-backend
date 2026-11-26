@@ -1,4 +1,4 @@
-import { stripe } from "lib/stripe";
+import { stripe } from "@lib/stripe";
 import { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
 import { getOrCreateStripeCustomer, handleCheckoutCompleted, handleSubscriptionDeleted, handleSubscriptionUpdated } from "@services/payments.service";

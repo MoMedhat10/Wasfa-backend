@@ -5,8 +5,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/index.ts",
-    "build": "tsc",
+    "build": "tsc && tsc-alias",
     "start": "node dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "repository": {
     "type": "git",
@@ -34,7 +37,6 @@
     "helmet": "^8.1.0",
     "hpp": "^0.2.3",
     "jsonwebtoken": "^9.0.2",
-    "module-alias": "^2.2.3",
     "mongoose": "^9.0.0",
     "multer": "^2.0.2",
     "stripe": "^20.3.0",
@@ -57,14 +59,8 @@
     "@types/stripe": "^8.0.417",
     "nodemon": "^3.1.11",
     "ts-node-dev": "^2.0.0",
+    "tsc-alias": "^1.9.11",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3"
-  },
-  "_moduleAliases": {
-    "@controllers": "dist/controllers",
-    "@routes": "dist/routes",
-    "@middlewares": "dist/middlewares",
-    "@utils": "dist/utils",
-    "@config": "dist/config"
   }
 }

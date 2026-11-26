@@ -1,12 +1,12 @@
 import { Request, Response } from "express"
 import asyncHandler from "express-async-handler";
-import Recipe, { validateOptionalRecipe, validateRecipe } from "models/recipe";
+import Recipe, { validateOptionalRecipe, validateRecipe } from "@models/recipe";
 import fs from "fs";
 import path from "path";
 import { cloudinaryRemoveImage, cloudinaryUploadImage } from "@utils/cloudinary";
-import Comment from "models/comment";
+import Comment from "@models/comment";
 import { sortByType, sortType, filterType } from "@utils/types";
-import User from "models/user"
+import User from "@models/user"
 import Activity from "../models/activity";
 import { getUserPlan } from "@utils/getUserPlan";
 

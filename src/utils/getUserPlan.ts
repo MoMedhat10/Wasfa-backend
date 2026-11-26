@@ -1,5 +1,5 @@
-import Subscription from "models/subscription";
-import User from "models/user";
+import Subscription from "@models/subscription";
+import User from "@models/user";
 
 
 export const getUserPlan = async (userId: string) => {

@@ -28,6 +28,12 @@
       ],
       "@config/*": [
         "config/*"
+      ],
+      "@models/*": [
+        "models/*"
+      ],
+      "@lib/*": [
+        "lib/*"
       ]
     }
   },

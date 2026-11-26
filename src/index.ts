@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config();
+import "./config/env";
 import express from "express"
 import connectDB from "./config/db";
 import { errorHandler, notFound } from "./middlewares/error";
@@ -33,13 +34,21 @@ const options = {
 }
 
 
-connectDB();
+// Render (and the Vercel /api proxy in front of it) sit between the client and this app.
+// TRUST_PROXY_HOPS controls how many proxies are trusted so req.ip is the real client IP.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
 
-// CORS policy
+// CORS policy — CLIENT_DOMAIN may be a comma-separated list of allowed origins
+const allowedOrigins = process.env.CLIENT_DOMAIN!.split(",").map((origin) => origin.trim());
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true,
 }))
+
+// Health check (used by Render and keep-alive pings); registered before the rate limiter
+app.get("/api/health", (req, res) => {
+    res.status(200).json({ ok: true, ip: req.ip });
+});
 
 app.post("/api/webhooks/stripe", express.raw({ type: "application/json" }), webhookHandler);
 
@@ -76,8 +85,13 @@ app.use(errorHandler)
 
 
 
-app.listen(PORT, () => {
-    console.log(`Server is running at http://localhost:${PORT} on ${process.env.NODE_ENV} mode`);
-});
+const start = async () => {
+    await connectDB();
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT} in ${process.env.NODE_ENV} mode`);
+    });
+};
+
+start();
 
 

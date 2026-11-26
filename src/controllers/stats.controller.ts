@@ -3,7 +3,7 @@ import asyncHandler from "express-async-handler";
 import User from "../models/user";
 import Recipe from "../models/recipe";
 import Comment from "../models/comment";
-import Subscription from "models/subscription";
+import Subscription from "@models/subscription";
 
 /**
  * @desc    Get dashboard stats (users, recipes, comments)

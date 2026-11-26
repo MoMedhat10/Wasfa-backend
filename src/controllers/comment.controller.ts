@@ -2,8 +2,8 @@ import { Request, Response } from "express"
 import asyncHandler from "express-async-handler";
 import Comment, { validateComment, validateOptionalComment } from "../models/comment";
 import { Types } from "mongoose";
-import Recipe from "models/recipe";
-import User from "models/user";
+import Recipe from "@models/recipe";
+import User from "@models/user";
 import Activity from "../models/activity";
 import { sortByType, sortType } from "@utils/types";
 
