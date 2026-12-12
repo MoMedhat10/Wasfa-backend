@@ -1,7 +1,22 @@
 import { stripe } from "@lib/stripe";
+import Stripe from "stripe";
 import { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
 import { getOrCreateStripeCustomer, handleCheckoutCompleted, handleSubscriptionDeleted, handleSubscriptionUpdated } from "@services/payments.service";
+import User from "@models/user";
+import Subscription from "@models/subscription";
+
+/** Subscription states that still hold a plan; a new checkout would create a second subscription. */
+const LIVE_STATUSES = ["active", "trialing", "past_due"];
+
+/** Client pages the billing portal may send the user back to. */
+const PORTAL_RETURNS: Record<string, string> = { plans: "/plans", profile: "/profile" };
+
+/** Plans a portal session can be opened on; FREE means cancelling. */
+const PLAN_PRICES: Record<string, string | undefined> = {
+  BASIC: process.env.STRIPE_BASIC_PLAN_PRICE_ID,
+  PRO: process.env.STRIPE_PRO_PLAN_PRICE_ID,
+};
 
 
 
@@ -26,6 +41,23 @@ export const createCheckoutSession = asyncHandler(async (req: Request<{}, {}, { 
   if (!priceId) {
     res.status(400).json({
       message: "Price ID is required",
+    });
+    return;
+  }
+
+  const allowedPrices = [process.env.STRIPE_BASIC_PLAN_PRICE_ID, process.env.STRIPE_PRO_PLAN_PRICE_ID];
+  if (!allowedPrices.includes(priceId)) {
+    res.status(400).json({
+      message: "Unknown plan",
+    });
+    return;
+  }
+
+  const user = await User.findById(req.user?._id).select("subscription");
+  const current = user?.subscription ? await Subscription.findById(user.subscription).select("status") : null;
+  if (current && LIVE_STATUSES.includes(current.status)) {
+    res.status(409).json({
+      message: "You already have a subscription. Manage it from billing.",
     });
     return;
   }
@@ -67,12 +99,49 @@ export const createCheckoutSession = asyncHandler(async (req: Request<{}, {}, { 
 
 
 
+/**
+ * Billing portal session. With `?plan=BASIC|PRO|FREE` and a live subscription it
+ * opens straight on Stripe's confirm screen for that switch (FREE: the cancel
+ * flow); otherwise the portal home. The webhook records whatever changes.
+ */
 export const createPortalSession = asyncHandler(async (req: Request, res: Response) => {
-  const customerId = await getOrCreateStripeCustomer(req.user?._id.toString()!);
+  const userId = req.user?._id.toString()!;
+  const customerId = await getOrCreateStripeCustomer(userId);
+  const returnUrl = `${process.env.CLIENT_DOMAIN}${PORTAL_RETURNS[String(req.query.return)] ?? "/"}`;
+  const plan = String(req.query.plan ?? "").toUpperCase();
+
+  let flow_data: Stripe.BillingPortal.SessionCreateParams.FlowData | undefined;
+  if (plan === "FREE" || PLAN_PRICES[plan]) {
+    const user = await User.findById(userId).select("subscription");
+    const current = user?.subscription ? await Subscription.findById(user.subscription).select("stripeSubscriptionId status cancelAtPeriodEnd") : null;
+    // A subscription already set to end can't take a switch or a second cancel; Stripe would
+    // reject the flow, so those users get the portal home, where they can renew first.
+    if (current && LIVE_STATUSES.includes(current.status) && !current.cancelAtPeriodEnd) {
+      const after_completion = { type: "redirect" as const, redirect: { return_url: returnUrl } };
+      if (plan === "FREE") {
+        flow_data = { type: "subscription_cancel", subscription_cancel: { subscription: current.stripeSubscriptionId }, after_completion };
+      } else {
+        const subscription = await stripe.subscriptions.retrieve(current.stripeSubscriptionId);
+        const item = subscription.items.data[0];
+        if (item && item.price.id !== PLAN_PRICES[plan] && !subscription.cancel_at_period_end && !subscription.cancel_at) {
+          flow_data = {
+            type: "subscription_update_confirm",
+            subscription_update_confirm: {
+              subscription: subscription.id,
+              items: [{ id: item.id, price: PLAN_PRICES[plan]!, quantity: 1 }],
+            },
+            after_completion,
+          };
+        }
+      }
+    }
+  }
 
   const session = await stripe.billingPortal.sessions.create({
     customer: customerId,
-    return_url: `${process.env.CLIENT_DOMAIN}/`,
+    return_url: returnUrl,
+    ...(process.env.STRIPE_PORTAL_CONFIGURATION_ID ? { configuration: process.env.STRIPE_PORTAL_CONFIGURATION_ID } : {}),
+    ...(flow_data ? { flow_data } : {}),
   });
 
   res.json({

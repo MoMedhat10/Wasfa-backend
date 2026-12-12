@@ -230,7 +230,7 @@ export const getRecipesCount = asyncHandler(async (req: Request, res: Response) 
  * @desc    get single recipe
  * @route   /api/recipes/:id
  * @method  GET
- * @access  public
+ * @access  public (premium recipes come back as a locked preview unless the caller may open them)
  */
 export const getRecipe = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
     const { id } = req.params;
@@ -239,8 +239,25 @@ export const getRecipe = asyncHandler(async (req: Request<{ id: string }>, res: 
         res.status(404).json({ message: "Recipe not found" });
         return;
     }
+    if (recipe.premium && !(await canOpenPremium(req.user))) {
+        // Enough for the upgrade gate to show what is locked, not enough to cook it.
+        const { instructions, ingredients, ...rest } = recipe.toJSON();
+        res.status(200).json({ ...rest, ingredients: ingredients.slice(0, PREVIEW_INGREDIENTS), instructions: [], comments: [], locked: true });
+        return;
+    }
     res.status(200).json(recipe);
 })
+
+/** Ingredients a locked premium recipe still shows. */
+const PREVIEW_INGREDIENTS = 3;
+
+/** Admins, and members whose subscription is active (the same rule the recipe page applies), see premium recipes in full. */
+async function canOpenPremium(user: Request["user"]): Promise<boolean> {
+    if (!user) return false;
+    if (user.isAdmin) return true;
+    const found = await User.findById(user._id).select("subscription").populate<{ subscription: { status: string } | null }>("subscription", "status");
+    return found?.subscription?.status === "active";
+}
 
 
 

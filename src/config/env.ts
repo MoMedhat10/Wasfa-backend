@@ -17,6 +17,8 @@ const envSchema = z.object({
     STRIPE_WEBHOOK_SECRET: required,
     STRIPE_BASIC_PLAN_PRICE_ID: required,
     STRIPE_PRO_PLAN_PRICE_ID: required,
+    // Billing portal configuration (bpc_…) with plan switching enabled; Stripe's default is used when unset.
+    STRIPE_PORTAL_CONFIGURATION_ID: z.string().trim().startsWith("bpc_").optional(),
 });
 
 const result = envSchema.safeParse(process.env);

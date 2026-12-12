@@ -2,7 +2,7 @@ import { createRecipe, deleteRecipe, getRecipe, getRecipes, getRecipesCount, tog
 import express from "express";
 import photoUpload from "@middlewares/imgUpload";
 import validateObjectIds from "@middlewares/validateObjectIds";
-import { adminRoute, protectedRoute } from "@middlewares/protectedRoutes";
+import { adminRoute, optionalUser, protectedRoute } from "@middlewares/protectedRoutes";
 const router = express.Router();
 
 
@@ -15,7 +15,7 @@ router.route("/")
 
    router.route("/:id")
    .delete(validateObjectIds, adminRoute, deleteRecipe)
-   .get(validateObjectIds, getRecipe)
+   .get(validateObjectIds, optionalUser, getRecipe)
    .put(validateObjectIds, adminRoute, updateRecipe)
  
 

@@ -28,6 +28,18 @@ export const protectedRoute = (req: Request , res: Response , next: NextFunction
 }
 
 
+/**
+ * For public routes whose answer depends on who is asking: sets req.user when a
+ * Bearer token is sent, and lets anonymous requests through. A bad or expired
+ * token still gets a 401, so the client refreshes it and retries rather than
+ * being served the anonymous answer.
+ */
+export const optionalUser = (req: Request, res: Response, next: NextFunction) => {
+    if (!req.headers["authorization"]) return next();
+    return protectedRoute(req, res, next);
+}
+
+
 export const adminRoute = (req: Request , res: Response , next: NextFunction) => {
 
      protectedRoute(req , res , () => {

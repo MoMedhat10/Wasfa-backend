@@ -31,6 +31,45 @@ export const getOrCreateStripeCustomer = async (userId: string) => {
 
 
 
+/**
+ * When the current billing period ends (the renewal date). Since API version
+ * 2025-03-31 Stripe keeps the period on each subscription item rather than on
+ * the subscription itself; `ended_at` is null while a subscription is active.
+ */
+const periodEnd = (subscription: any): Date | undefined => {
+  const end =
+    subscription.items?.data?.[0]?.current_period_end ??
+    subscription.current_period_end;
+  return typeof end === "number" ? new Date(end * 1000) : undefined;
+};
+
+
+/** Our Subscription fields, read off a Stripe subscription object. */
+const subscriptionFields = (subscription: any) => ({
+  stripePriceId: subscription.items?.data?.[0]?.price?.id,
+  status: subscription.status,
+  currentPeriodStart: new Date(subscription.start_date * 1000),
+  currentPeriodEnd: periodEnd(subscription),
+  // Current API versions record "cancel at end of period" (e.g. from the portal) as a
+  // `cancel_at` date and leave `cancel_at_period_end` false; either means the plan is ending.
+  cancelAtPeriodEnd: !!subscription.cancel_at_period_end || subscription.cancel_at != null,
+});
+
+
+/** Store a Stripe subscription as the user's current one. */
+const saveNewSubscription = async (userId: string, subscription: any) => {
+  const sub = await Subscription.findOneAndUpdate(
+    { stripeSubscriptionId: subscription.id },
+    { user: userId, stripeSubscriptionId: subscription.id, ...subscriptionFields(subscription) },
+    { upsert: true, new: true }
+  );
+
+  await User.findByIdAndUpdate(userId, {
+    subscription: sub._id,
+  });
+};
+
+
 export const handleCheckoutCompleted = async (session: any) => {
   if (!session.subscription || !session.customer) return;
 
@@ -43,45 +82,19 @@ export const handleCheckoutCompleted = async (session: any) => {
 
   if (!userId) return;
 
-  const sub = await Subscription.create({
-    user: userId,
-    stripeSubscriptionId: subscription.id,
-    stripePriceId: subscription.items.data[0].price.id,
-    status: subscription.status,
-    currentPeriodStart: new Date(
-      subscription.start_date * 1000
-    ),
-    currentPeriodEnd: new Date(
-      subscription.ended_at! * 1000
-    ),
-    cancelAtPeriodEnd:
-      subscription.cancel_at_period_end,
-  });
-
-  await User.findByIdAndUpdate(userId, {
-    subscription: sub._id,
-  });
+  await saveNewSubscription(userId, subscription);
 };
 
 
 export const handleSubscriptionUpdated = async (
   subscription: any
 ) => {
+  // A plan switch in the billing portal swaps the item's price; the fields carry it so the tier follows.
   await Subscription.findOneAndUpdate(
     {
       stripeSubscriptionId: subscription.id,
     },
-    {
-      status: subscription.status,
-      currentPeriodStart: new Date(
-        subscription.start_date * 1000
-      ),
-      currentPeriodEnd: new Date(
-        subscription.ended_at! * 1000
-      ),
-      cancelAtPeriodEnd:
-        subscription.cancel_at_period_end,
-    }
+    subscriptionFields(subscription)
   );
 };
 

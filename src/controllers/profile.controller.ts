@@ -16,8 +16,14 @@ import Activity from "../models/activity";
 export const getUserProfile = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
     const { id: userId } = req.params;
     const user = await User.findById(userId).select("-password -isAdmin -isVerified  -updatedAt -__v")
-        .populate("comments")
-        .populate("favoriteRecipes")
+        .populate({
+            path: "comments",
+            options: { sort: { createdAt: -1 } },
+            populate: { path: "recipeId", select: "name" },
+        })
+        // Each comment's rating only, so the cards can show the recipe's average.
+        // recipeId must be selected for the virtual populate to match.
+        .populate({ path: "favoriteRecipes", populate: { path: "comments", select: "rating recipeId" } })
         .populate("subscription" , "user stripeSubscriptionId stripePriceId status currentPeriodStart currentPeriodEnd cancelAtPeriodEnd")
 
 
