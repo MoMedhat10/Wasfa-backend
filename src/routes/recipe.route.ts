@@ -1,4 +1,4 @@
-import { createRecipe, deleteRecipe, getRecipe, getRecipes, getRecipesCount, toggleFavoriteRecipe, updateRecipe, updateRecipeImage } from "@controllers/recipe.controller";
+import { createRecipe, deleteRecipe, getIngredientNames, getMatches, getRecipe, getRecipes, getRecipesCount, toggleFavoriteRecipe, updateRecipe, updateRecipeImage } from "@controllers/recipe.controller";
 import express from "express";
 import photoUpload from "@middlewares/imgUpload";
 import validateObjectIds from "@middlewares/validateObjectIds";
@@ -12,6 +12,10 @@ router.route("/")
    .post( adminRoute ,photoUpload.single("image") , createRecipe)
    .get(getRecipes)
 
+
+// Before "/:id", so these names aren't read as a recipe id.
+router.get("/match", optionalUser, getMatches)
+router.get("/ingredients", getIngredientNames)
 
    router.route("/:id")
    .delete(validateObjectIds, adminRoute, deleteRecipe)
