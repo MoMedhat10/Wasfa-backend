@@ -11,35 +11,19 @@
     "strictNullChecks": true,
     "baseUrl": "./src",
     "paths": {
-      "@controllers/*": [
-        "controllers/*"
-      ],
-      "@routes/*": [
-        "routes/*"
-      ],
-      "@services/*": [
-        "services/*"
-      ],
-      "@middlewares/*": [
-        "middlewares/*"
-      ],
-      "@utils/*": [
-        "utils/*"
-      ],
       "@config/*": [
         "config/*"
       ],
-      "@models/*": [
-        "models/*"
+      "@shared/*": [
+        "shared/*"
       ],
-      "@lib/*": [
-        "lib/*"
+      "@modules/*": [
+        "modules/*"
       ]
     }
   },
   "include": [
-    "src",
-    "index.d.ts"
+    "src"
   ],
   "exclude": [
     "node_modules",

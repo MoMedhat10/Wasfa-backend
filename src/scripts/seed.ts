@@ -18,9 +18,9 @@ import "dotenv/config";
 import mongoose, { Types } from "mongoose";
 import bcrypt from "bcryptjs";
 import { faker } from "@faker-js/faker";
-import Recipe from "@models/recipe";
-import Comment from "@models/comment";
-import User from "@models/user";
+import Recipe from "@modules/recipes/recipe.model";
+import Comment from "@modules/comments/comment.model";
+import User from "@modules/users/user.model";
 
 const SEED_PUBLIC_ID_PREFIX = "seed/";
 const SEED_PUBLIC_ID_REGEX = /^seed\//;

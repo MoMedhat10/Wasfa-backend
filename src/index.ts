@@ -1,12 +1,12 @@
 import dotenv from "dotenv";
 dotenv.config();
-import "./config/env";
+import "@config/env";
 import express from "express"
-import connectDB from "./config/db";
-import { errorHandler, notFound } from "./middlewares/error";
+import connectDB from "@config/db";
+import { errorHandler, notFound } from "@shared/middlewares/error.middleware";
 import cookieParser from "cookie-parser"
 import cors from "cors"
-import { logger } from "@middlewares/logger"
+import { logger } from "@shared/middlewares/logger.middleware"
 import { xss } from "express-xss-sanitizer"
 import rateLimit from "express-rate-limit"
 import hpp from "hpp"
@@ -14,16 +14,16 @@ import helmet from "helmet"
 
 
 // routes
-import authRoute from "@routes/auth.route"
-import passwordRoute from "@routes/password.route"
-import recipeRoute from "@routes/recipe.route"
-import commentRoute from "@routes/comment.route"
-import profileRoute from "@routes/profile.route"
-import activityRoute from "@routes/activity.route"
-import statsRoute from "@routes/stats.route"
-import usersRoute from "@routes/users.route"
-import paymentsRoute from "@routes/payments.route"
-import { webhookHandler } from "@controllers/payments.controller";
+import authRoute from "@modules/auth/auth.routes"
+import passwordRoute from "@modules/auth/password.routes"
+import recipeRoute from "@modules/recipes/recipe.routes"
+import commentRoute from "@modules/comments/comment.routes"
+import profileRoute from "@modules/users/profile.routes"
+import activityRoute from "@modules/activity/activity.routes"
+import statsRoute from "@modules/stats/stats.routes"
+import usersRoute from "@modules/users/users.routes"
+import paymentsRoute from "@modules/billing/billing.routes"
+import { webhookHandler } from "@modules/billing/billing.controller";
 
 
 
