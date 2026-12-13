@@ -1,10 +1,9 @@
 import bcrypt from "bcryptjs";
 import User from "@modules/users/user.model";
 import { logActivity } from "@modules/activity/activity.service";
-import { sendEmail } from "@shared/integrations/email";
+import { sendPasswordResetEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { assertValid } from "@shared/utils/validation";
-import { generateResetPasswordEmailTemplate } from "@modules/auth/auth.emails";
 import { emailSchema, newPasswordSchema } from "./password.validation";
 import { findOrCreateVerificationToken, findVerificationToken } from "@modules/verification/verificationToken.service";
 
@@ -21,18 +20,8 @@ export const sendResetLink = async (data: { email: string }) => {
 
     const verificationToken = await findOrCreateVerificationToken(user._id);
 
-    const template = generateResetPasswordEmailTemplate({
-        username: user.username,
-        id: user._id.toString()
-    }, verificationToken.token);
-
     try {
-        await sendEmail({
-            userEmail: email!,
-            subject: "Reset Password",
-            htmlContent: template,
-            senderName: "Wasfa"
-        });
+        await sendPasswordResetEmail({ email: email!, username: user.username, userId: user._id.toString() }, verificationToken.token);
     } catch (error) {
         console.log(error);
         throw new HttpError(500, "Failed to send reset password link!");

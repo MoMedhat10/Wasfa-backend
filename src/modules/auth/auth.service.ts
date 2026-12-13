@@ -2,12 +2,11 @@ import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken";
 import User from "@modules/users/user.model"
 import { logActivity } from "@modules/activity/activity.service";
-import { sendEmail } from "@shared/integrations/email";
+import { sendVerificationEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
 import { assertValid } from "@shared/utils/validation";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
-import { generateVerificationEmailTemplate } from "./auth.emails";
 import { loginSchema, registerSchema } from "./auth.validation";
 import { createVerificationToken, findOrCreateVerificationToken, findVerificationToken } from "@modules/verification/verificationToken.service";
 
@@ -44,14 +43,7 @@ export const register = async (data: Credentials) => {
 
     const verificationToken = await createVerificationToken(newUser._id);
 
-    const template = generateVerificationEmailTemplate({ username: newUser.username!, id: newUser._id.toString() }, verificationToken.token);
-
-    await sendEmail({
-        userEmail: email!,
-        subject: "Verify your email",
-        htmlContent: template,
-        senderName: "Wasfa"
-    })
+    await sendVerificationEmail({ email: email!, username: newUser.username!, userId: newUser._id.toString() }, verificationToken.token);
 
     await logActivity({
         user: newUser._id,
@@ -173,15 +165,9 @@ export const resendVerification = async (userId: string) => {
     }
 
     const verificationToken = await findOrCreateVerificationToken(user._id);
-    const template = generateVerificationEmailTemplate({ username: user.username!, id: user._id.toString() }, verificationToken.token);
 
     try {
-        await sendEmail({
-            userEmail: user.email!,
-            subject: "Verify your email",
-            htmlContent: template,
-            senderName: "Wasfa"
-        })
+        await sendVerificationEmail({ email: user.email!, username: user.username!, userId: user._id.toString() }, verificationToken.token);
     }
     catch (err: unknown) {
         throw new HttpError(500, err instanceof Error ? err.message : "Something went wrong!");

@@ -1,12 +1,28 @@
 import * as brevo from '@getbrevo/brevo';
 
-interface EmailOptions {
+export interface EmailOptions {
     userEmail: string;
     subject: string;
     htmlContent: string;
     senderName?: string;
 }
 
+/** One Brevo client for the process, created on first send. */
+let api: brevo.TransactionalEmailsApi | null = null;
+
+const getApi = () => {
+    if (!api) {
+        api = new brevo.TransactionalEmailsApi();
+        api.setApiKey(
+            brevo.TransactionalEmailsApiApiKeys.apiKey,
+            process.env.BREVO_API_KEY!
+        );
+    }
+    return api;
+};
+
+
+/** Send one transactional email through Brevo. */
 export const sendEmail = async (options: EmailOptions): Promise<void> => {
     // Validate environment variables
     if (!process.env.BREVO_API_KEY) {
@@ -19,19 +35,13 @@ export const sendEmail = async (options: EmailOptions): Promise<void> => {
 
     try {
         
-        const apiInstance = new brevo.TransactionalEmailsApi();
-        
-        
-        apiInstance.setApiKey(
-            brevo.TransactionalEmailsApiApiKeys.apiKey,
-            process.env.BREVO_API_KEY
-        );
+        const apiInstance = getApi();
 
         const sendSmtpEmail = new brevo.SendSmtpEmail();
         
         sendSmtpEmail.sender = { 
             email: process.env.APP_EMAIL_ADDRESS,
-            name: options.senderName || 'Your App Name'
+            name: options.senderName || 'Wasfa'
         };
         sendSmtpEmail.to = [{ email: options.userEmail }];
         sendSmtpEmail.subject = options.subject;
