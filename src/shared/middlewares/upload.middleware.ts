@@ -1,3 +1,5 @@
+import { NextFunction, Request, Response } from "express";
+import { HttpError } from "@shared/errors/HttpError";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -37,3 +39,11 @@ const photoUpload = multer({
 });
 
 export default photoUpload;
+
+/** After photoUpload: rejects the request when no image came with it (or it wasn't an image). */
+export const requireUpload = (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.file) {
+    throw new HttpError(400, "No image provided.");
+  }
+  next();
+};

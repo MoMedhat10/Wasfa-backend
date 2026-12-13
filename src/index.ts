@@ -1,6 +1,5 @@
 import dotenv from "dotenv";
 dotenv.config();
-// Must run before anything reads process.env: it exits on missing variables.
 import "@config/env";
 import connectDB from "@config/db";
 import app from "./app";

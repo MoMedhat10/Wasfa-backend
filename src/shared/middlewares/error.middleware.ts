@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import fs from "fs";
 import { HttpError } from "@shared/errors/HttpError";
 
 
@@ -16,6 +17,10 @@ export const notFound = (req: Request, res: Response, next: NextFunction) => {
 
 
 export const errorHandler = (err: Error, req: Request, res: Response, next: NextFunction) => {
+    // A failed request never leaves its uploaded image behind in the temp folder.
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+    }
     if (err instanceof HttpError) {
         res.status(err.status).json({ message: err.message, ...err.body });
         return;
