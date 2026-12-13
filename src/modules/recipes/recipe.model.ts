@@ -1,9 +1,8 @@
 import { Document, Schema, model } from "mongoose";
-import { z } from "zod";
 
-type LevelType = "Easy" | "Intermediate" | "Hard"
+export type LevelType = "Easy" | "Intermediate" | "Hard"
 
-interface IRecipe extends Document {
+export interface IRecipe extends Document {
     name: string;
     image: {
         url: string,
@@ -68,55 +67,6 @@ RecipeMongooseSchema.virtual("comments", {
 
 
 const Recipe = model<IRecipe>("Recipe", RecipeMongooseSchema);
-
-
-
-const RecipeZodSchema = z.object({
-    name: z.string()
-        .min(2, "Username must be at least 2 characters long")
-        .max(20, "Username cannot exceed 20 characters")
-        .trim(),
-
-    description: z.string()
-        .min(5, "Description must be at least 5 characters long")
-        .max(100, "Description cannot exceed 100 characters")
-        .trim(),
-
-    ingredients: z.string()
-        .min(1, "Ingredients must contain at least one ingredient"),
-
-
-    instructions: z.string()
-        .min(1, "Instructions must contain at least one instruction"),
-
-    premium: z.boolean()
-        .default(false),
-
-    //!
-    cookTime: z.number()
-        .min(1, "Cook time must be at least 1 minute"),
-
-    servings: z.number()
-        .min(1, "Servings must be at least 1")
-        .max(20, "Servings cannot exceed 20"),
-
-    level: z.enum(["Easy", "Intermediate", "Hard"])
-        .default("Easy"),
-
-
-});
-
-
-const optionalRecipeSchema = RecipeZodSchema.partial();
-
-export const validateRecipe = (data: unknown) => {
-    return RecipeZodSchema.safeParse(data);
-}
-
-export const validateOptionalRecipe = (data: unknown) => {
-    return optionalRecipeSchema.safeParse(data);
-}
-
 
 
 export default Recipe
