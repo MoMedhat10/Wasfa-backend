@@ -98,17 +98,41 @@ Then update `STRIPE_WEBHOOK_SECRET` in your `.env` with the key provided by the 
 
 ## 📂 Project Structure
 
+The code is organised by feature: each module under `src/modules` owns its routes, controllers, services, validation and models.
+
 ```text
 src/
-├── config/       # Database and service configurations
-├── controllers/  # Request handlers
-├── middlewares/  # Custom Express middlewares (Auth, Logger, Error)
-├── models/       # Mongoose schemas
-├── routes/       # API endpoints
-├── services/     # External service integrations
-├── utils/        # Helper functions & constants
-└── index.ts      # Application entry point
+├── index.ts          # Entry point: loads env, connects to MongoDB, starts the server
+├── app.ts            # Express app: global middleware, Stripe webhook, module routers
+├── config/           # Environment validation and database connection
+├── shared/
+│   ├── middlewares/  # Auth guards, error handler, logger, ObjectId check, image upload
+│   ├── integrations/ # Cloudinary and Brevo email clients
+│   ├── errors/       # HttpError, thrown by services for 4xx responses
+│   ├── utils/        # assertValid() for Zod schemas
+│   └── types/        # AuthUser, query types, Express Request augmentation
+├── modules/
+│   ├── auth/         # /api/auth, /api/password: register, login, tokens, verification, reset
+│   ├── users/        # /api/profile, /api/users: profiles and admin user management
+│   ├── recipes/      # /api/recipes: CRUD, favourites, ingredient matching
+│   ├── comments/     # /api/comments
+│   ├── billing/      # /api/payments, /api/webhooks/stripe: Stripe checkout, portal, plan rules
+│   ├── activity/     # /api/activities: activity log (logActivity)
+│   └── stats/        # /api/stats: admin dashboard counts
+└── scripts/          # Seed script
 ```
+
+Inside a module:
+
+| File | Role |
+| :--- | :--- |
+| `*.routes.ts` | URL → middleware → controller |
+| `*.controller.ts` | Reads the request, calls the service, sends the response |
+| `*.service.ts` | Business logic and database queries; throws `HttpError` |
+| `*.validation.ts` | Zod schemas |
+| `*.model.ts` | Mongoose schema and model |
+
+Modules may import another module's model or service file, never its controllers or routes. `shared/` never imports from `modules/`.
 
 ---
 
