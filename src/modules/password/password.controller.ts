@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import asyncHandler from "express-async-handler";
 import * as passwordService from "./password.service";
 import { EmailInput, NewPasswordInput } from "./password.validation";
 
@@ -11,10 +10,10 @@ import { EmailInput, NewPasswordInput } from "./password.validation";
  * @method  POST
  * @access  public
  */
-export const sentResetPasswordLink = asyncHandler(async (req: Request<{}, {}, EmailInput>, res: Response) => {
+export const sentResetPasswordLink = async (req: Request<{}, {}, EmailInput>, res: Response) => {
     await passwordService.sendResetLink(req.body);
     res.status(200).json({ message: "Reset password link sent successfully!" });
-})
+}
 
 
 
@@ -24,10 +23,10 @@ export const sentResetPasswordLink = asyncHandler(async (req: Request<{}, {}, Em
  * @method  GET
  * @access  public
  */
-export const getResetPasswordLink = asyncHandler(async (req: Request<{ userId: string, token: string }>, res: Response) => {
+export const getResetPasswordLink = async (req: Request<{ userId: string, token: string }>, res: Response) => {
     await passwordService.checkResetLink(req.params.userId, req.params.token);
     res.status(200).json({ message: "Link is valid!" });
-})
+}
 
 
 
@@ -37,7 +36,7 @@ export const getResetPasswordLink = asyncHandler(async (req: Request<{ userId: s
  * @method    POST
  * @access    public
  */
-export const resetPassword = asyncHandler(async (req: Request<{ userId: string, token: string }, {}, NewPasswordInput>, res: Response) => {
+export const resetPassword = async (req: Request<{ userId: string, token: string }, {}, NewPasswordInput>, res: Response) => {
     await passwordService.resetPassword(req.params.userId, req.params.token, req.body);
     res.status(200).json({ message: "Password reset successfully!" });
-})
+}

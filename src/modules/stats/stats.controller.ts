@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import asyncHandler from "express-async-handler";
 import { getDashboardCounts } from "./stats.service";
 
 /**
@@ -7,6 +6,6 @@ import { getDashboardCounts } from "./stats.service";
  * @route   GET /api/stats
  * @access  private (Admin only)
  */
-export const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
+export const getDashboardStats = async (req: Request, res: Response) => {
     res.status(200).json(await getDashboardCounts());
-});
+};

@@ -1,5 +1,4 @@
 import { Request, Response } from "express"
-import asyncHandler from "express-async-handler";
 import * as recipeService from "./recipe.service";
 import { findMatches, getIngredientSuggestions } from "./recipe-matching.service";
 import { RecipeFilter } from "./recipe.types";
@@ -13,9 +12,9 @@ import { RecipeCreateInput, RecipeUpdateInput } from "./recipe.validation";
  * @method  POST
  * @access  private (admin only)
  */
-export const createRecipe = asyncHandler(async (req: Request<{}, {}, RecipeCreateInput>, res: Response) => {
+export const createRecipe = async (req: Request<{}, {}, RecipeCreateInput>, res: Response) => {
     res.status(201).json(await recipeService.createRecipe(req.body, req.file!.path, req.user?._id));
-})
+}
 
 
 
@@ -25,9 +24,9 @@ export const createRecipe = asyncHandler(async (req: Request<{}, {}, RecipeCreat
  * @method  GET
  * @access  public 
  */
-export const getRecipes = asyncHandler(async (req: Request<{}, {}, {}, RecipeFilter>, res: Response) => {
+export const getRecipes = async (req: Request<{}, {}, {}, RecipeFilter>, res: Response) => {
     res.status(200).json(await recipeService.listRecipes(req.query));
-})
+}
 
 
 
@@ -37,9 +36,9 @@ export const getRecipes = asyncHandler(async (req: Request<{}, {}, {}, RecipeFil
  * @method  GET
  * @access  public (premium recipes the caller can't open come back locked, with counts but no ingredient names)
  */
-export const getMatches = asyncHandler(async (req: Request<{}, {}, {}, { have?: string | string[] }>, res: Response) => {
+export const getMatches = async (req: Request<{}, {}, {}, { have?: string | string[] }>, res: Response) => {
     res.status(200).json({ recipes: await findMatches(req.query.have, req.user) });
-})
+}
 
 
 
@@ -50,9 +49,9 @@ export const getMatches = asyncHandler(async (req: Request<{}, {}, {}, { have?: 
  * @method  GET
  * @access  public
  */
-export const getIngredientNames = asyncHandler(async (_req: Request, res: Response) => {
+export const getIngredientNames = async (_req: Request, res: Response) => {
     res.status(200).json(await getIngredientSuggestions());
-})
+}
 
 
 
@@ -62,9 +61,9 @@ export const getIngredientNames = asyncHandler(async (_req: Request, res: Respon
  * @method  GET
  * @access  private (admin only)
  */
-export const getRecipesCount = asyncHandler(async (req: Request, res: Response) => {
+export const getRecipesCount = async (req: Request, res: Response) => {
     res.status(200).json({ count: await recipeService.countRecipes() });
-})
+}
 
 
 
@@ -74,9 +73,9 @@ export const getRecipesCount = asyncHandler(async (req: Request, res: Response) 
  * @method  GET
  * @access  public (premium recipes come back as a locked preview unless the caller may open them)
  */
-export const getRecipe = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const getRecipe = async (req: Request<{ id: string }>, res: Response) => {
     res.status(200).json(await recipeService.getRecipe(req.params.id, req.user));
-})
+}
 
 
 
@@ -86,10 +85,10 @@ export const getRecipe = asyncHandler(async (req: Request<{ id: string }>, res: 
  * @method  DELETE
  * @access  private (admin only)
  */
-export const deleteRecipe = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const deleteRecipe = async (req: Request<{ id: string }>, res: Response) => {
     await recipeService.deleteRecipe(req.params.id, req.user?._id);
     res.status(200).json({ message: "Recipe deleted successfully" });
-})
+}
 
 
 
@@ -99,9 +98,9 @@ export const deleteRecipe = asyncHandler(async (req: Request<{ id: string }>, re
  * @method   PUT
  * @access   private  (admin only)
  */
-export const updateRecipeImage = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const updateRecipeImage = async (req: Request<{ id: string }>, res: Response) => {
     res.status(200).json(await recipeService.updateRecipeImage(req.params.id, req.file!.path, req.user?._id));
-})
+}
 
 
 
@@ -111,9 +110,9 @@ export const updateRecipeImage = asyncHandler(async (req: Request<{ id: string }
  * @method  PUT
  * @access  private (admin only)
  */
-export const updateRecipe = asyncHandler(async (req: Request<{ id: string }, {}, RecipeUpdateInput>, res: Response) => {
+export const updateRecipe = async (req: Request<{ id: string }, {}, RecipeUpdateInput>, res: Response) => {
     res.status(200).json(await recipeService.updateRecipe(req.params.id, req.body, req.user?._id));
-})
+}
 
 
 
@@ -123,6 +122,6 @@ export const updateRecipe = asyncHandler(async (req: Request<{ id: string }, {},
  * @method  PUT
  * @access  private (logged in users)
  */
-export const toggleFavoriteRecipe = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const toggleFavoriteRecipe = async (req: Request<{ id: string }>, res: Response) => {
     res.status(200).json(await recipeService.toggleFavorite(req.user?._id, req.params.id));
-})
+}

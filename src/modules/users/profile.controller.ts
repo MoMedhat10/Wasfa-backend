@@ -1,5 +1,4 @@
 import { Request, Response } from "express"
-import asyncHandler from "express-async-handler"
 import { deleteUser, getProfile } from "./users.service";
 
 
@@ -10,9 +9,9 @@ import { deleteUser, getProfile } from "./users.service";
  * @method  GET
  * @access  private (logged in users)
  */
-export const getUserProfile = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const getUserProfile = async (req: Request<{ id: string }>, res: Response) => {
     res.json(await getProfile(req.params.id, req.user));
-})
+}
 
 
 
@@ -22,8 +21,8 @@ export const getUserProfile = asyncHandler(async (req: Request<{ id: string }>, 
  * @method  DELETE
  * @access  private (admins)
  */
-export const deleteUserProfile = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const deleteUserProfile = async (req: Request<{ id: string }>, res: Response) => {
     const { id: userId } = req.params;
     await deleteUser(userId, req.user);
     res.json({ message: 'User deleted', id: userId });
-})
+}

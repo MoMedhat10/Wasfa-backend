@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import asyncHandler from "express-async-handler";
 import { listUsers, toggleBan } from "./users.service";
 
 
@@ -9,13 +8,13 @@ import { listUsers, toggleBan } from "./users.service";
  * @method  GET
  * @access  private (admins)
  */
-export const getAllUsers = asyncHandler(async (req: Request, res: Response) => {
+export const getAllUsers = async (req: Request, res: Response) => {
     const { search, role, status } = req.query;
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
 
     res.json(await listUsers({ search, role, status, page, limit }));
-})
+}
 
 
 
@@ -25,11 +24,11 @@ export const getAllUsers = asyncHandler(async (req: Request, res: Response) => {
  * @method  PUT
  * @access  private (Admins Only)
  */
-export const toggleBanUser = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
+export const toggleBanUser = async (req: Request<{ id: string }>, res: Response) => {
     const isBanned = await toggleBan(req.params.id, req.user?._id);
 
     res.status(200).json({
         message: `User ${isBanned ? "banned" : "unbanned"} successfully`,
         isBanned
     });
-});
+};

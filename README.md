@@ -130,7 +130,7 @@ Inside a module:
 | File | Role |
 | :--- | :--- |
 | `*.routes.ts` | URL → middleware → controller |
-| `*.controller.ts` | Reads the request, calls the service, sends the response |
+| `*.controller.ts` | Reads the request, calls the service, sends the response. Plain `async` functions: Express 5 passes a rejected promise to `errorHandler` itself, so no wrapper is needed |
 | `*.service.ts` | Business logic and database queries (existence, ownership, plan limits); throws `HttpError` |
 | `*.validation.ts` | Zod schemas for request bodies, applied on the route with `validateBody(schema)`; the service receives the parsed input |
 | `*.model.ts` | Mongoose schema and model |

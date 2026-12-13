@@ -1,5 +1,4 @@
 import { CookieOptions, Request, Response } from "express"
-import asyncHandler from "express-async-handler";
 import * as authService from "./auth.service";
 import { LoginInput, RegisterInput } from "./auth.validation";
 
@@ -21,10 +20,10 @@ const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // matches refresh toke
  * @method  POST
  * @access  public
  */
-export const registerUser = asyncHandler(async (req: Request<{}, {}, RegisterInput>, res: Response) => {
+export const registerUser = async (req: Request<{}, {}, RegisterInput>, res: Response) => {
     await authService.register(req.body);
     res.status(201).json({ message: "User registered successfully" })
-})
+}
 
 
 
@@ -34,7 +33,7 @@ export const registerUser = asyncHandler(async (req: Request<{}, {}, RegisterInp
  * @method  POST
  * @access  public
  */
-export const loginUser = asyncHandler(async (req: Request<{}, {}, LoginInput>, res: Response) => {
+export const loginUser = async (req: Request<{}, {}, LoginInput>, res: Response) => {
     const { user, accessToken, refreshToken } = await authService.login(req.body);
 
     res.cookie("refreshToken", refreshToken, {
@@ -48,7 +47,7 @@ export const loginUser = asyncHandler(async (req: Request<{}, {}, LoginInput>, r
         isAdmin: user.isAdmin,
         isBanned: user.isBanned
     })
-})
+}
 
 
 
@@ -58,7 +57,7 @@ export const loginUser = asyncHandler(async (req: Request<{}, {}, LoginInput>, r
  * @method  POST
  * @access  private
  */
-export const refreshToken = asyncHandler(async (req: Request, res: Response) => {
+export const refreshToken = async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refreshToken;
 
     if (!refreshToken) {
@@ -72,7 +71,7 @@ export const refreshToken = asyncHandler(async (req: Request, res: Response) => 
         message: "Token refreshed successfully",
         token: newAccessToken
     })
-})
+}
 
 
 
@@ -82,7 +81,7 @@ export const refreshToken = asyncHandler(async (req: Request, res: Response) => 
  * @method  POST
  * @access  public
  */
-export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
+export const logoutUser = async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refreshToken;
 
     if (!refreshToken) {
@@ -93,7 +92,7 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
     res.clearCookie("refreshToken", refreshCookieOptions);
 
     res.status(200).json({ message: "Logged out successfully" });
-})
+}
 
 
 
@@ -103,10 +102,10 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
  * @method  GET
  * @access  public
  */
-export const verifyUser = asyncHandler(async (req: Request<{ userId: string, token: string }>, res: Response) => {
+export const verifyUser = async (req: Request<{ userId: string, token: string }>, res: Response) => {
     await authService.verifyEmail(req.params.userId, req.params.token);
     res.status(200).json({ message: "User verified successfully!" });
-})
+}
 
 
 
@@ -116,7 +115,7 @@ export const verifyUser = asyncHandler(async (req: Request<{ userId: string, tok
  * @method  POST
  * @access  public
  */
-export const resendVerificationToken = asyncHandler(async (req: Request<{ userId: string }>, res: Response) => {
+export const resendVerificationToken = async (req: Request<{ userId: string }>, res: Response) => {
     await authService.resendVerification(req.params.userId);
     res.status(200).json({ message: "Verification email sent successfully!" });
-})
+}
