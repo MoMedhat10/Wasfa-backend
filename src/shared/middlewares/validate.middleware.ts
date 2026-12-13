@@ -8,11 +8,12 @@ import { validationError } from "@shared/utils/validation";
  * and otherwise replaces req.body with the parsed result: trimmed, coerced, defaults
  * filled in, and fields the schema doesn't list removed.
  */
-export const validateBody = (schema: z.ZodType) => (req: Request, _res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-        throw validationError(result.error);
-    }
-    req.body = result.data;
-    next();
-};
+export const validateBody = (schema: z.ZodType) =>
+    function validateBody(req: Request, _res: Response, next: NextFunction) {
+        const result = schema.safeParse(req.body);
+        if (!result.success) {
+            throw validationError(result.error);
+        }
+        req.body = result.data;
+        next();
+    };

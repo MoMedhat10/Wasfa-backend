@@ -1,7 +1,7 @@
 import { CookieOptions, Request, Response } from "express"
 import asyncHandler from "express-async-handler";
 import * as authService from "./auth.service";
-import { Credentials } from "./auth.service";
+import { LoginInput, RegisterInput } from "./auth.validation";
 
 // Shared by res.cookie and res.clearCookie so the cookie is always set and cleared with the same attributes.
 // The frontend reaches the API through a same-origin /api proxy, so "strict" is safe in production.
@@ -21,7 +21,7 @@ const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // matches refresh toke
  * @method  POST
  * @access  public
  */
-export const registerUser = asyncHandler(async (req: Request<{}, {}, Credentials>, res: Response) => {
+export const registerUser = asyncHandler(async (req: Request<{}, {}, RegisterInput>, res: Response) => {
     await authService.register(req.body);
     res.status(201).json({ message: "User registered successfully" })
 })
@@ -34,7 +34,7 @@ export const registerUser = asyncHandler(async (req: Request<{}, {}, Credentials
  * @method  POST
  * @access  public
  */
-export const loginUser = asyncHandler(async (req: Request<{}, {}, Credentials>, res: Response) => {
+export const loginUser = asyncHandler(async (req: Request<{}, {}, LoginInput>, res: Response) => {
     const { user, accessToken, refreshToken } = await authService.login(req.body);
 
     res.cookie("refreshToken", refreshToken, {

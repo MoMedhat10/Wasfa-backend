@@ -19,5 +19,10 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
     email: z.string().email("Invalid email address").trim(),
-    password: z.string().min(8, "Password must be at least 8 characters long").trim(),
+    // No .trim(): compared against the hash as typed.
+    password: z.string().min(8, "Password must be at least 8 characters long"),
 })
+
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

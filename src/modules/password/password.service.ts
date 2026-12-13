@@ -3,15 +3,13 @@ import User from "@modules/users/user.model";
 import { logActivity } from "@modules/activity/activity.service";
 import { sendPasswordResetEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
-import { assertValid } from "@shared/utils/validation";
-import { emailSchema, newPasswordSchema } from "./password.validation";
+import { EmailInput, NewPasswordInput } from "./password.validation";
 import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
 
 
 /** Email a password reset link to the account with this address. */
-export const sendResetLink = async (data: { email: string }) => {
+export const sendResetLink = async (data: EmailInput) => {
     const { email } = data;
-    assertValid(emailSchema, data);
 
     const user = await User.findOne({ email });
     if (!user) {
@@ -21,7 +19,7 @@ export const sendResetLink = async (data: { email: string }) => {
     const verificationToken = await issueToken(user._id, "reset-password");
 
     try {
-        await sendPasswordResetEmail({ email: email!, username: user.username, userId: user._id.toString() }, verificationToken.token);
+        await sendPasswordResetEmail({ email, username: user.username, userId: user._id.toString() }, verificationToken.token);
     } catch (error) {
         console.log(error);
         throw new HttpError(500, "Failed to send reset password link!");
@@ -62,9 +60,7 @@ export const checkResetLink = async (userId: string, token: string) => {
 
 
 /** Set a new password through a reset link (this also verifies the account). */
-export const resetPassword = async (userId: string, token: string, data: { password: string }) => {
-    assertValid(newPasswordSchema, data);
-
+export const resetPassword = async (userId: string, token: string, data: NewPasswordInput) => {
     const { user, verificationToken } = await findResetTarget(userId, token);
 
     if (!user.isVerified) {

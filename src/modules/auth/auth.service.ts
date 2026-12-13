@@ -5,24 +5,14 @@ import { logActivity } from "@modules/activity/activity.service";
 import { sendVerificationEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
-import { assertValid } from "@shared/utils/validation";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
-import { loginSchema, registerSchema } from "./auth.validation";
+import { LoginInput, RegisterInput } from "./auth.validation";
 import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
 
 
-export interface Credentials {
-    username?: string;
-    email?: string;
-    password?: string;
-    rememberMe?: boolean;
-}
-
-
-/** Create an unverified account and email the verification link. */
-export const register = async (data: Credentials) => {
+/** Create an unverified account and email the verification link. Input is checked by registerSchema on the route. */
+export const register = async (data: RegisterInput) => {
     const { username, email, password } = data;
-    assertValid(registerSchema, data);
 
     // check if the user is already registered
     const existing = await User.findOne({ email });
@@ -31,7 +21,7 @@ export const register = async (data: Credentials) => {
     }
 
     const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password!, salt);
+    const hashedPassword = await bcrypt.hash(password, salt);
 
 
     const newUser = new User({
@@ -43,7 +33,7 @@ export const register = async (data: Credentials) => {
 
     const verificationToken = await issueToken(newUser._id, "verify-email");
 
-    await sendVerificationEmail({ email: email!, username: newUser.username!, userId: newUser._id.toString() }, verificationToken.token);
+    await sendVerificationEmail({ email, username: newUser.username, userId: newUser._id.toString() }, verificationToken.token);
 
     await logActivity({
         user: newUser._id,
@@ -58,9 +48,8 @@ export const register = async (data: Credentials) => {
 
 
 /** Check the credentials of a verified user and issue their tokens. */
-export const login = async (data: Credentials) => {
+export const login = async (data: LoginInput) => {
     const { email, password } = data;
-    assertValid(loginSchema, data);
 
     const user = await User.findOne({ email });
     if (!user) {
@@ -71,7 +60,7 @@ export const login = async (data: Credentials) => {
         throw new HttpError(400, "please verify your account to login.");
     }
 
-    const isPasswordValid = await bcrypt.compare(password!, user.password);
+    const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
         throw new HttpError(400, "Invalid email or password.");
     }
