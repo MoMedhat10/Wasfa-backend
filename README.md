@@ -106,10 +106,10 @@ src/
 ├── app.ts            # Express app: global middleware, Stripe webhook, module routers
 ├── config/           # Environment validation and database connection
 ├── shared/
-│   ├── middlewares/  # Auth guards, error handler, logger, ObjectId check, image upload
+│   ├── middlewares/  # Auth guards, validateBody, error handler, logger, ObjectId check, image upload
 │   ├── integrations/ # Cloudinary client
 │   ├── errors/       # HttpError, thrown by services for 4xx responses
-│   ├── utils/        # assertValid() for Zod schemas
+│   ├── utils/        # validationError(), objectId schema
 │   └── types/        # AuthUser, query types, Express Request augmentation
 ├── modules/
 │   ├── auth/         # /api/auth: register, login, refresh/logout, email verification
@@ -131,8 +131,8 @@ Inside a module:
 | :--- | :--- |
 | `*.routes.ts` | URL → middleware → controller |
 | `*.controller.ts` | Reads the request, calls the service, sends the response |
-| `*.service.ts` | Business logic and database queries; throws `HttpError` |
-| `*.validation.ts` | Zod schemas |
+| `*.service.ts` | Business logic and database queries (existence, ownership, plan limits); throws `HttpError` |
+| `*.validation.ts` | Zod schemas for request bodies, applied on the route with `validateBody(schema)`; the service receives the parsed input |
 | `*.model.ts` | Mongoose schema and model |
 
 Modules may import another module's model or service file, never its controllers or routes. `shared/` never imports from `modules/`.

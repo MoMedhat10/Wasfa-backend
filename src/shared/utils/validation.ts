@@ -14,16 +14,3 @@ export const validationError = (error: z.ZodError) =>
             message: issue.message
         }))
     });
-
-
-/**
- * Checks data against a schema and throws a 400 with the field errors when it fails.
- * Callers keep using the raw input afterwards (the schemas trim strings, so the
- * parsed values would differ from what is stored today, e.g. passwords).
- */
-export const assertValid = (schema: z.ZodType, data: unknown): void => {
-    const result = schema.safeParse(data);
-    if (!result.success) {
-        throw validationError(result.error);
-    }
-};
