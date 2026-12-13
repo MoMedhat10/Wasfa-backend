@@ -6,3 +6,5 @@ dist
 .env
 
 tasks.txt
+
+.agents
