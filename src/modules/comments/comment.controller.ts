@@ -1,7 +1,8 @@
 import { Request, Response } from "express"
 import asyncHandler from "express-async-handler";
 import * as commentService from "./comment.service";
-import { CommentData, CommentFilter } from "./comment.types";
+import { CommentFilter } from "./comment.types";
+import { CommentCreateInput, CommentUpdateInput } from "./comment.validation";
 
 
 
@@ -11,7 +12,7 @@ import { CommentData, CommentFilter } from "./comment.types";
  * @method  POST
  * @access  private (logged in users)
  */
-export const createComment = asyncHandler(async (req: Request<{}, {}, CommentData>, res: Response) => {
+export const createComment = asyncHandler(async (req: Request<{}, {}, CommentCreateInput>, res: Response) => {
     res.status(201).json(await commentService.createComment(req.body));
 })
 
@@ -48,6 +49,6 @@ export const deleteComment = asyncHandler(async (req: Request<{ id: string }>, r
  * @method  PUT
  * @access  private (logged in users)
  */
-export const updateComment = asyncHandler(async (req: Request<{ id: string }, {}, CommentData>, res: Response) => {
+export const updateComment = asyncHandler(async (req: Request<{ id: string }, {}, CommentUpdateInput>, res: Response) => {
     res.status(200).json(await commentService.updateComment(req.params.id, req.body.body, req.user));
 })

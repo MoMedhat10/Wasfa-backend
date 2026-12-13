@@ -1,22 +1,16 @@
-import { Types } from "mongoose";
 import Comment from "./comment.model";
 import Recipe from "@modules/recipes/recipe.model";
 import User from "@modules/users/user.model";
 import { logActivity } from "@modules/activity/activity.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
-import { assertValid } from "@shared/utils/validation";
-import { commentSchema, commentUpdateSchema } from "./comment.validation";
-import { CommentData, CommentFilter } from "./comment.types";
+import { CommentCreateInput } from "./comment.validation";
+import { CommentFilter } from "./comment.types";
 
 
-/** Add a comment (with a rating) to a recipe. */
-export const createComment = async (data: CommentData) => {
+/** Add a comment (with a rating) to a recipe. Input is checked by commentCreateSchema on the route. */
+export const createComment = async (data: CommentCreateInput) => {
     const { recipeId, userId, body, rating } = data;
-
-    if (!Types.ObjectId.isValid(recipeId) || !Types.ObjectId.isValid(userId)) {
-        throw new HttpError(400, "Invalid recipe or user ID");
-    }
 
     const recipe = await Recipe.findById(recipeId);
     if (!recipe) {
@@ -27,8 +21,6 @@ export const createComment = async (data: CommentData) => {
     if (!user) {
         throw new HttpError(404, "User not found");
     }
-
-    assertValid(commentSchema, data);
 
     const comment = await Comment.create({ recipeId, userId, body, username: user.username, rating });
 
@@ -104,8 +96,6 @@ export const updateComment = async (commentId: string, body: string | undefined,
     if (!comment) {
         throw new HttpError(404, "Comment not found");
     }
-
-    assertValid(commentUpdateSchema, { body });
 
     if (requester?._id.toString() !== comment.userId.toString()) {
         throw new HttpError(401, "Unauthorized");
