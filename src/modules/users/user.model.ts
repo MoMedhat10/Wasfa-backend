@@ -1,6 +1,5 @@
 import { Types } from "mongoose";
 import { Document, Schema, model } from "mongoose";
-import { z } from "zod";
 
 
 interface IUser extends Document {
@@ -59,67 +58,6 @@ userSchema.virtual("comments", {
 
 
 const User = model<IUser>("User", userSchema);
-
-
-
-const userRegistrationSchema = z.object({
-    username: z.string()
-        .min(2, "Username must be at least 2 characters long")
-        .max(20, "Username cannot exceed 20 characters")
-        .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
-        .trim(),
-
-    email: z.string()
-        .email("Invalid email address")
-        .trim(),
-
-    password: z.string()
-        .min(8, "Password must be at least 8 characters long")
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, {
-            message: "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
-        })
-        .trim()
-});
-
-
-const userLoginSchema = z.object({
-    email: z.string().email("Invalid email address").trim(),
-    password: z.string().min(8, "Password must be at least 8 characters long").trim(),
-})
-
-
-const validateEmailSchema = z.object({
-    email: z.string().email("Invalid email address").trim(),
-})
-
-
-const validateNewPasswordSchema = z.object({
-    password: z.string()
-        .min(8, "Password must be at least 8 characters long")
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, {
-            message: "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
-        })
-        .trim()
-})
-
-
-
-export const validateLoginUser = (data: unknown) => {
-    return userLoginSchema.safeParse(data);
-}
-
-export const validateRegisterUser = (data: unknown) => {
-    return userRegistrationSchema.safeParse(data)
-}
-
-export const validateEmail = (data: unknown) => {
-    return validateEmailSchema.safeParse(data);
-}
-
-export const validateNewPassword = (data: unknown) => {
-    return validateNewPasswordSchema.safeParse(data);
-}
-
 
 
 export default User
