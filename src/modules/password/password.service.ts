@@ -5,7 +5,7 @@ import { sendPasswordResetEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { assertValid } from "@shared/utils/validation";
 import { emailSchema, newPasswordSchema } from "./password.validation";
-import { findOrCreateVerificationToken, findVerificationToken } from "@modules/verification/verificationToken.service";
+import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
 
 
 /** Email a password reset link to the account with this address. */
@@ -18,7 +18,7 @@ export const sendResetLink = async (data: { email: string }) => {
         throw new HttpError(404, "User not found!");
     }
 
-    const verificationToken = await findOrCreateVerificationToken(user._id);
+    const verificationToken = await issueToken(user._id, "reset-password");
 
     try {
         await sendPasswordResetEmail({ email: email!, username: user.username, userId: user._id.toString() }, verificationToken.token);
@@ -46,7 +46,7 @@ const findResetTarget = async (userId: string, token: string) => {
         throw new HttpError(404, "User not found!");
     }
 
-    const verificationToken = await findVerificationToken(user._id, token);
+    const verificationToken = await findValidToken(user._id, token, "reset-password");
     if (!verificationToken) {
         throw new HttpError(400, "Invalid link!");
     }

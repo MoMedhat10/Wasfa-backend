@@ -1,21 +1,30 @@
 import crypto from "crypto";
 import { Types } from "mongoose";
-import VerificationToken from "./verificationToken.model";
+import VerificationToken, { TOKEN_TTL_SECONDS, TokenPurpose } from "./verificationToken.model";
 
 
 const newToken = () => crypto.randomBytes(32).toString("hex");
 
 
-/** A fresh one-time token for an email link (verify account, reset password). */
-export const createVerificationToken = (userId: Types.ObjectId) =>
-    VerificationToken.create({ userId, token: newToken() });
+/**
+ * A fresh one-time token for an emailed link. Earlier tokens of the same purpose
+ * are removed, so only the newest link works and it always has the full 24 hours.
+ */
+export const issueToken = async (userId: Types.ObjectId, purpose: TokenPurpose) => {
+    await VerificationToken.deleteMany({ userId, purpose });
+    return VerificationToken.create({ userId, purpose, token: newToken() });
+};
 
 
-/** The user's pending token, or a new one if they have none. */
-export const findOrCreateVerificationToken = async (userId: Types.ObjectId) =>
-    (await VerificationToken.findOne({ userId })) ?? createVerificationToken(userId);
-
-
-/** The token matching an email link, if it is still valid. */
-export const findVerificationToken = (userId: Types.ObjectId, token: string) =>
-    VerificationToken.findOne({ userId, token });
+/**
+ * The token behind an emailed link, if it is for this purpose and under 24 hours old.
+ * Tokens from before purposes existed (no purpose) are accepted until they expire.
+ */
+export const findValidToken = (userId: Types.ObjectId, token: string, purpose: TokenPurpose) =>
+    VerificationToken.findOne({
+        userId,
+        token,
+        purpose: { $in: [purpose, null] },
+        // Checked here too: the TTL sweep can leave an expired token for up to a minute.
+        createdAt: { $gt: new Date(Date.now() - TOKEN_TTL_SECONDS * 1000) },
+    });

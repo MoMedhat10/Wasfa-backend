@@ -8,7 +8,7 @@ import { AuthUser } from "@shared/types/auth";
 import { assertValid } from "@shared/utils/validation";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
 import { loginSchema, registerSchema } from "./auth.validation";
-import { createVerificationToken, findOrCreateVerificationToken, findVerificationToken } from "@modules/verification/verificationToken.service";
+import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
 
 
 export interface Credentials {
@@ -41,7 +41,7 @@ export const register = async (data: Credentials) => {
     })
     await newUser.save();
 
-    const verificationToken = await createVerificationToken(newUser._id);
+    const verificationToken = await issueToken(newUser._id, "verify-email");
 
     await sendVerificationEmail({ email: email!, username: newUser.username!, userId: newUser._id.toString() }, verificationToken.token);
 
@@ -126,7 +126,7 @@ export const verifyEmail = async (userId: string, token: string) => {
         throw new HttpError(404, "User not found!");
     }
 
-    const verificationToken = await findVerificationToken(user._id, token);
+    const verificationToken = await findValidToken(user._id, token, "verify-email");
 
     if (!verificationToken) {
         console.log("Invalid link!");
@@ -164,7 +164,7 @@ export const resendVerification = async (userId: string) => {
         throw new HttpError(400, "User already verified!");
     }
 
-    const verificationToken = await findOrCreateVerificationToken(user._id);
+    const verificationToken = await issueToken(user._id, "verify-email");
 
     try {
         await sendVerificationEmail({ email: user.email!, username: user.username!, userId: user._id.toString() }, verificationToken.token);
