@@ -11,7 +11,7 @@ import { logger } from "@shared/middlewares/logger.middleware"
 
 // module routers
 import authRoute from "@modules/auth/auth.routes"
-import passwordRoute from "@modules/auth/password.routes"
+import passwordRoute from "@modules/password/password.routes"
 import recipeRoute from "@modules/recipes/recipe.routes"
 import commentRoute from "@modules/comments/comment.routes"
 import profileRoute from "@modules/users/profile.routes"

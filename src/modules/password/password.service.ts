@@ -4,9 +4,9 @@ import { logActivity } from "@modules/activity/activity.service";
 import { sendEmail } from "@shared/integrations/email";
 import { HttpError } from "@shared/errors/HttpError";
 import { assertValid } from "@shared/utils/validation";
-import { generateResetPasswordEmailTemplate } from "./auth.emails";
-import { emailSchema, newPasswordSchema } from "./auth.validation";
-import { findOrCreateVerificationToken, findVerificationToken } from "./verificationToken.service";
+import { generateResetPasswordEmailTemplate } from "@modules/auth/auth.emails";
+import { emailSchema, newPasswordSchema } from "./password.validation";
+import { findOrCreateVerificationToken, findVerificationToken } from "@modules/auth/verificationToken.service";
 
 
 /** Email a password reset link to the account with this address. */
