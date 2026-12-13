@@ -13,7 +13,8 @@ import { RecipeCreateInput, RecipeUpdateInput } from "./recipe.validation";
  * @access  private (admin only)
  */
 export const createRecipe = async (req: Request<{}, {}, RecipeCreateInput>, res: Response) => {
-    res.status(201).json(await recipeService.createRecipe(req.body, req.file!.path, req.user?._id));
+    const result = await recipeService.createRecipe(req.body, req.file!.path, req.user?._id);
+    res.status(201).json(result);
 }
 
 
@@ -25,7 +26,8 @@ export const createRecipe = async (req: Request<{}, {}, RecipeCreateInput>, res:
  * @access  public 
  */
 export const getRecipes = async (req: Request<{}, {}, {}, RecipeFilter>, res: Response) => {
-    res.status(200).json(await recipeService.listRecipes(req.query));
+    const result = await recipeService.listRecipes(req.query);
+    res.status(200).json(result);
 }
 
 
@@ -50,7 +52,8 @@ export const getMatches = async (req: Request<{}, {}, {}, { have?: string | stri
  * @access  public
  */
 export const getIngredientNames = async (_req: Request, res: Response) => {
-    res.status(200).json(await getIngredientSuggestions());
+    const result = await getIngredientSuggestions();
+    res.status(200).json(result);
 }
 
 
@@ -74,7 +77,8 @@ export const getRecipesCount = async (req: Request, res: Response) => {
  * @access  public (premium recipes come back as a locked preview unless the caller may open them)
  */
 export const getRecipe = async (req: Request<{ id: string }>, res: Response) => {
-    res.status(200).json(await recipeService.getRecipe(req.params.id, req.user));
+    const result = await recipeService.getRecipe(req.params.id, req.user);
+    res.status(200).json(result);
 }
 
 
@@ -99,7 +103,8 @@ export const deleteRecipe = async (req: Request<{ id: string }>, res: Response) 
  * @access   private  (admin only)
  */
 export const updateRecipeImage = async (req: Request<{ id: string }>, res: Response) => {
-    res.status(200).json(await recipeService.updateRecipeImage(req.params.id, req.file!.path, req.user?._id));
+    const result = await recipeService.updateRecipeImage(req.params.id, req.file!.path, req.user?._id);
+    res.status(200).json(result);
 }
 
 
@@ -111,7 +116,8 @@ export const updateRecipeImage = async (req: Request<{ id: string }>, res: Respo
  * @access  private (admin only)
  */
 export const updateRecipe = async (req: Request<{ id: string }, {}, RecipeUpdateInput>, res: Response) => {
-    res.status(200).json(await recipeService.updateRecipe(req.params.id, req.body, req.user?._id));
+    const result = await recipeService.updateRecipe(req.params.id, req.body, req.user?._id);
+    res.status(200).json(result);
 }
 
 
@@ -123,5 +129,6 @@ export const updateRecipe = async (req: Request<{ id: string }, {}, RecipeUpdate
  * @access  private (logged in users)
  */
 export const toggleFavoriteRecipe = async (req: Request<{ id: string }>, res: Response) => {
-    res.status(200).json(await recipeService.toggleFavorite(req.user?._id, req.params.id));
+    const result = await recipeService.toggleFavorite(req.user?._id, req.params.id);
+    res.status(200).json(result);
 }

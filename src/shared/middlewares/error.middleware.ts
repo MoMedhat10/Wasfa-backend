@@ -25,7 +25,9 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
         res.status(err.status).json({ message: err.message, ...err.body });
         return;
     }
-    const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+    // Keep a status a middleware set on purpose (notFound's 404); anything else left over
+    // (200, or a 201 a handler set before it failed) is a server error.
+    const statusCode = res.statusCode >= 400 ? res.statusCode : 500;
     res.status(statusCode);
     res.json({
         message: err.message,

@@ -12,7 +12,8 @@ import { CommentCreateInput, CommentUpdateInput } from "./comment.validation";
  * @access  private (logged in users)
  */
 export const createComment = async (req: Request<{}, {}, CommentCreateInput>, res: Response) => {
-    res.status(201).json(await commentService.createComment(req.body));
+    const result = await commentService.createComment(req.body);
+    res.status(201).json(result);
 }
 
 
@@ -24,7 +25,8 @@ export const createComment = async (req: Request<{}, {}, CommentCreateInput>, re
  * @access  private (admin only)
  */
 export const getAllComments = async (req: Request<{}, {}, {}, CommentFilter>, res: Response) => {
-    res.status(200).json(await commentService.listComments(req.query));
+    const result = await commentService.listComments(req.query);
+    res.status(200).json(result);
 }
 
 
@@ -49,5 +51,6 @@ export const deleteComment = async (req: Request<{ id: string }>, res: Response)
  * @access  private (logged in users)
  */
 export const updateComment = async (req: Request<{ id: string }, {}, CommentUpdateInput>, res: Response) => {
-    res.status(200).json(await commentService.updateComment(req.params.id, req.body.body, req.user));
+    const result = await commentService.updateComment(req.params.id, req.body.body, req.user);
+    res.status(200).json(result);
 }

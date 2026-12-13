@@ -7,5 +7,6 @@ import { getDashboardCounts } from "./stats.service";
  * @access  private (Admin only)
  */
 export const getDashboardStats = async (req: Request, res: Response) => {
-    res.status(200).json(await getDashboardCounts());
+    const result = await getDashboardCounts();
+    res.status(200).json(result);
 };
