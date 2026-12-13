@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
-import { UserType } from "@modules/auth/auth.tokens"
+import { AuthUser } from "@shared/types/auth"
 
 
 
@@ -16,7 +16,7 @@ export const protectedRoute = (req: Request , res: Response , next: NextFunction
     const token = accessToken.split(" ")[1];
 
     try{
-        const decodedPayLoad = jwt.verify(token! , process.env.TOKENS_SECRET_KEY!) as UserType ;
+        const decodedPayLoad = jwt.verify(token! , process.env.TOKENS_SECRET_KEY!) as AuthUser ;
         req.user = decodedPayLoad;
         return next();
     }

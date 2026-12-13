@@ -7,7 +7,7 @@ import crypto from "crypto"
 import { sendEmail } from "@shared/integrations/email";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
 import jwt from "jsonwebtoken";
-import { UserType } from "./auth.tokens";
+import { AuthUser } from "@shared/types/auth";
 import { generateVerificationEmailTemplate } from "./auth.emails";
 import Activity from "@modules/activity/activity.model";
 
@@ -190,7 +190,7 @@ export const refreshToken = asyncHandler(async (req: Request, res: Response) => 
     }
 
     try {
-        const decodedPayLoad = jwt.verify(refreshToken, process.env.TOKENS_SECRET_KEY!) as UserType;
+        const decodedPayLoad = jwt.verify(refreshToken, process.env.TOKENS_SECRET_KEY!) as AuthUser;
 
         
         const user = await User.findById(decodedPayLoad._id);

@@ -1,20 +1,15 @@
 import jwt from "jsonwebtoken";
-
-export type UserType = {
-    _id: string,
-    isAdmin: boolean,
-    isBanned?: boolean
-}
+import { AuthUser } from "@shared/types/auth";
 
 
-export const generateAccessToken = (user: UserType) => {
+export const generateAccessToken = (user: AuthUser) => {
     return jwt.sign({ _id: user._id, isAdmin: user.isAdmin, isBanned: user.isBanned }, process.env.TOKENS_SECRET_KEY!, {
         expiresIn: "5m",
     }); 
 }
 
 
-export const generateRefreshToken = (user: UserType) => {
+export const generateRefreshToken = (user: AuthUser) => {
     return jwt.sign({ _id: user._id, isAdmin: user.isAdmin, isBanned: user.isBanned }, process.env.TOKENS_SECRET_KEY!, {
         expiresIn: "30d",
     });
