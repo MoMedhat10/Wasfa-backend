@@ -107,12 +107,15 @@ src/
 ├── config/           # Environment validation and database connection
 ├── shared/
 │   ├── middlewares/  # Auth guards, error handler, logger, ObjectId check, image upload
-│   ├── integrations/ # Cloudinary and Brevo email clients
+│   ├── integrations/ # Cloudinary client
 │   ├── errors/       # HttpError, thrown by services for 4xx responses
 │   ├── utils/        # assertValid() for Zod schemas
 │   └── types/        # AuthUser, query types, Express Request augmentation
 ├── modules/
-│   ├── auth/         # /api/auth, /api/password: register, login, tokens, verification, reset
+│   ├── auth/         # /api/auth: register, login, refresh/logout, email verification
+│   ├── password/     # /api/password: reset link, reset
+│   ├── verification/ # One-time email-link tokens (purpose + 24h expiry), no routes
+│   ├── email/        # Brevo client, email templates, account emails, no routes
 │   ├── users/        # /api/profile, /api/users: profiles and admin user management
 │   ├── recipes/      # /api/recipes: CRUD, favourites, ingredient matching
 │   ├── comments/     # /api/comments
