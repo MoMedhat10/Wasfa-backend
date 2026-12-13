@@ -1,5 +1,4 @@
 import { Document, Schema, model, Types } from "mongoose";
-import { z } from "zod";
 
 export interface IComment extends Document {
   recipeId: Types.ObjectId;
@@ -63,21 +62,5 @@ CommentSchema.set("toJSON", {
 });
 
 const Comment = model<IComment>("Comment", CommentSchema);
-
-const commentSchema = z.object({
-  body: z.string().min(2, "Body must be at least 2 characters long").trim(),
-  rating : z.number().min(1, "Rating must be at least 1").max(5, "Rating must be at most 5")
-});
-
-
-const commentOptionalSchema = commentSchema.partial();
-
-export const validateComment = (data: unknown) => {
-  return commentSchema.safeParse(data);
-};
-
-export const validateOptionalComment = (data: unknown) => {
-  return commentOptionalSchema.safeParse(data);
-};
 
 export default Comment;
