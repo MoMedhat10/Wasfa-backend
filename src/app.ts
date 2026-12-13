@@ -6,7 +6,7 @@ import rateLimit from "express-rate-limit"
 import hpp from "hpp"
 import helmet from "helmet"
 import { errorHandler, notFound } from "@shared/middlewares/error.middleware";
-import { logger } from "@shared/middlewares/logger.middleware"
+import { httpLogger } from "@shared/middlewares/logger.middleware"
 
 
 // module routers
@@ -32,6 +32,9 @@ const options = {
 // Render (and the Vercel /api proxy in front of it) sit between the client and this app.
 // TRUST_PROXY_HOPS controls how many proxies are trusted so req.ip is the real client IP.
 app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
+
+// Request logging comes first so every route, the Stripe webhook included, is logged.
+app.use(httpLogger);
 
 // CORS policy — CLIENT_DOMAIN may be a comma-separated list of allowed origins
 const allowedOrigins = process.env.CLIENT_DOMAIN!.split(",").map((origin) => origin.trim());
@@ -65,7 +68,6 @@ app.use(rateLimit({
 }))
 
 
-app.use(logger);
 app.use("/api/auth", authRoute)
 app.use("/api/password", passwordRoute)
 app.use("/api/recipes", recipeRoute)

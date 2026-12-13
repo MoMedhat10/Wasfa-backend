@@ -1,4 +1,5 @@
 import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
+import { logger } from "@shared/utils/logger";
 
 
 cloudinary.config({
@@ -19,7 +20,7 @@ export const cloudinaryUploadImage = async (
 
         return data;
     } catch (err) {
-        console.error("Cloudinary upload error:", err);
+        logger.error({ err }, "Cloudinary upload failed");
         throw new Error("Internal Server Error! (cloudinary upload)");
     }
 };
@@ -32,7 +33,7 @@ export const cloudinaryRemoveImage = async (
         const result = await cloudinary.uploader.destroy(imagePublicId);
         return result;
     } catch (err) {
-        console.error("Cloudinary delete error:", err);
+        logger.error({ err, imagePublicId }, "Cloudinary delete failed");
         throw new Error("Internal Server Error! (cloudinary delete)");
     }
 };
@@ -45,7 +46,7 @@ export const cloudinaryRemoveImages = async (
         const result = await cloudinary.api.delete_resources(publicIds);
         return result;
     } catch (err) {
-        console.error("Cloudinary multiple delete error:", err);
+        logger.error({ err, count: publicIds.length }, "Cloudinary bulk delete failed");
         throw new Error("Internal Server Error! (cloudinary delete many)");
     }
 };

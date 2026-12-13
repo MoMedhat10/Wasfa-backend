@@ -1,12 +1,13 @@
 import mongoose from "mongoose";
+import { logger } from "@shared/utils/logger";
 
 
 const connectDB = async () => {
     try {
         await mongoose.connect(process.env.DB_URI! );
-        console.log("MongoDB connected");
+        logger.info("MongoDB connected");
     } catch (error) {
-        console.error("MongoDB connection error:", error);
+        logger.fatal({ err: error }, "MongoDB connection error");
         process.exit(1);
     }
 };

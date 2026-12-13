@@ -3,6 +3,7 @@ import User from "@modules/users/user.model";
 import { logActivity } from "@modules/activity/activity.service";
 import { sendPasswordResetEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
+import { logger } from "@shared/utils/logger";
 import { EmailInput, NewPasswordInput } from "./password.validation";
 import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
 
@@ -21,7 +22,7 @@ export const sendResetLink = async (data: EmailInput) => {
     try {
         await sendPasswordResetEmail({ email, username: user.username, userId: user._id.toString() }, verificationToken.token);
     } catch (error) {
-        console.log(error);
+        logger.error({ err: error, userId: user._id.toString() }, "Failed to send password reset email");
         throw new HttpError(500, "Failed to send reset password link!");
     }
 

@@ -21,7 +21,7 @@ export const protectedRoute = (req: Request , res: Response , next: NextFunction
         return next();
     }
     catch {
-        console.log("invalid token error MIDDLEWARE");
+        req.log.debug("Invalid or expired access token");
         res.status(401).json({message: "invalid token , access denied."});
         return 
     }

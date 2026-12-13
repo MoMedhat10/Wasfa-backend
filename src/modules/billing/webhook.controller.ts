@@ -8,13 +8,11 @@ export const webhookHandler = async (
   req: Request,
   res: Response
 ) => {
-  console.log("Webhook Received");
   const sig = req.headers["stripe-signature"];
-  console.log("Signature:", sig ? "Present" : "Missing");
-  console.log("Body Type:", typeof req.body);
-  console.log("Is Buffer:", Buffer.isBuffer(req.body));
+  req.log.debug({ hasSignature: !!sig, rawBody: Buffer.isBuffer(req.body) }, "Stripe webhook received");
 
   if (!sig) {
+    req.log.warn("Stripe webhook without a signature");
     return res.status(400).send("Missing signature");
   }
 
@@ -27,7 +25,7 @@ export const webhookHandler = async (
       process.env.STRIPE_WEBHOOK_SECRET!
     );
   } catch (err: any) {
-    console.error("Webhook error:", err.message);
+    req.log.warn({ err }, "Stripe webhook signature check failed");
     return res.status(400).send(`Webhook Error`);
   }
 

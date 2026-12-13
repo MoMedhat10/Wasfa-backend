@@ -2,15 +2,14 @@ import { CookieOptions, Request, Response } from "express"
 import * as authService from "./auth.service";
 import { LoginInput, RegisterInput } from "./auth.validation";
 
-// Shared by res.cookie and res.clearCookie so the cookie is always set and cleared with the same attributes.
-// The frontend reaches the API through a same-origin /api proxy, so "strict" is safe in production.
+
 const refreshCookieOptions: CookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
     path: "/",
 };
-const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // matches refresh token expiresIn: "30d"
+const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; 
 
 
 

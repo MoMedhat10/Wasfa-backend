@@ -14,10 +14,7 @@ export const notFound = (req: Request, res: Response, next: NextFunction) => {
 
 
 
-
-
 export const errorHandler = (err: Error, req: Request, res: Response, next: NextFunction) => {
-    // A failed request never leaves its uploaded image behind in the temp folder.
     if (req.file?.path && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
     }
@@ -25,9 +22,10 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
         res.status(err.status).json({ message: err.message, ...err.body });
         return;
     }
-    // Keep a status a middleware set on purpose (notFound's 404); anything else left over
-    // (200, or a 201 a handler set before it failed) is a server error.
     const statusCode = res.statusCode >= 400 ? res.statusCode : 500;
+    if (statusCode >= 500) {
+        res.err = err;
+    }
     res.status(statusCode);
     res.json({
         message: err.message,

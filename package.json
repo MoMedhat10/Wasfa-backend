@@ -40,6 +40,8 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.0.0",
     "multer": "^2.0.2",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "stripe": "^20.3.0",
     "zod": "^4.1.13"
   },
@@ -60,6 +62,7 @@
     "@types/node": "^24.10.1",
     "@types/stripe": "^8.0.417",
     "nodemon": "^3.1.11",
+    "pino-pretty": "^13.2.0",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "tsc-alias": "^1.9.11",

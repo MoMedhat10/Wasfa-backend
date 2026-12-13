@@ -4,6 +4,7 @@ import User from "@modules/users/user.model"
 import { logActivity } from "@modules/activity/activity.service";
 import { sendVerificationEmail } from "@modules/email/email.service";
 import { HttpError } from "@shared/errors/HttpError";
+import { logger } from "@shared/utils/logger";
 import { AuthUser } from "@shared/types/auth";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
 import { LoginInput, RegisterInput } from "./auth.validation";
@@ -90,7 +91,7 @@ export const refreshAccessToken = async (refreshToken: string) => {
         user = await User.findById(decodedPayLoad._id);
     }
     catch (error) {
-        console.error("Refresh token verification failed:", error);
+        logger.debug({ err: error }, "Refresh token verification failed");
         throw new HttpError(401, "Invalid refresh token");
     }
 
@@ -111,14 +112,12 @@ export const refreshAccessToken = async (refreshToken: string) => {
 export const verifyEmail = async (userId: string, token: string) => {
     const user = await User.findById(userId);
     if (!user) {
-        console.log("User not found!");
         throw new HttpError(404, "User not found!");
     }
 
     const verificationToken = await findValidToken(user._id, token, "verify-email");
 
     if (!verificationToken) {
-        console.log("Invalid link!");
         throw new HttpError(400, "Invalid link!");
     }
     user.isVerified = true;

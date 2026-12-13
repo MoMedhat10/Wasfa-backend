@@ -1,4 +1,5 @@
 import * as brevo from '@getbrevo/brevo';
+import { logger } from "@shared/utils/logger";
 
 export interface EmailOptions {
     userEmail: string;
@@ -48,15 +49,13 @@ export const sendEmail = async (options: EmailOptions): Promise<void> => {
         sendSmtpEmail.htmlContent = options.htmlContent;
 
         const response = await apiInstance.sendTransacEmail(sendSmtpEmail);
-        console.log("Email sent successfully:", response.body.messageId);
+        logger.info({ messageId: response.body.messageId, subject: options.subject }, "Email sent");
         
     } catch (error: any) {
-        console.error("Brevo API error details:", {
-            message: error.message,
-            statusCode: error.status,
-            response: error.response?.body,
-            stack: error.stack
-        });
+        logger.error(
+            { err: error, statusCode: error.status, response: error.response?.body },
+            "Brevo email send failed"
+        );
         
         
         if (error.status === 401) {

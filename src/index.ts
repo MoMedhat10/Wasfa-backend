@@ -3,6 +3,7 @@ dotenv.config();
 import "@config/env";
 import connectDB from "@config/db";
 import app from "./app";
+import { logger } from "@shared/utils/logger";
 
 
 const PORT = process.env.PORT || 3000;
@@ -10,7 +11,7 @@ const PORT = process.env.PORT || 3000;
 const start = async () => {
     await connectDB();
     app.listen(PORT, () => {
-        console.log(`Server is running on port ${PORT} in ${process.env.NODE_ENV} mode`);
+        logger.info({ port: PORT, env: process.env.NODE_ENV }, "Server is running");
     });
 };
 
