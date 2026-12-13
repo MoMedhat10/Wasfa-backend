@@ -6,7 +6,7 @@ import { HttpError } from "@shared/errors/HttpError";
 import { assertValid } from "@shared/utils/validation";
 import { generateResetPasswordEmailTemplate } from "@modules/auth/auth.emails";
 import { emailSchema, newPasswordSchema } from "./password.validation";
-import { findOrCreateVerificationToken, findVerificationToken } from "@modules/auth/verificationToken.service";
+import { findOrCreateVerificationToken, findVerificationToken } from "@modules/verification/verificationToken.service";
 
 
 /** Email a password reset link to the account with this address. */

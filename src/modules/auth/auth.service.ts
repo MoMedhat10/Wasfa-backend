@@ -9,7 +9,7 @@ import { assertValid } from "@shared/utils/validation";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
 import { generateVerificationEmailTemplate } from "./auth.emails";
 import { loginSchema, registerSchema } from "./auth.validation";
-import { createVerificationToken, findOrCreateVerificationToken, findVerificationToken } from "./verificationToken.service";
+import { createVerificationToken, findOrCreateVerificationToken, findVerificationToken } from "@modules/verification/verificationToken.service";
 
 
 export interface Credentials {
