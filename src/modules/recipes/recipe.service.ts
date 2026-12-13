@@ -7,9 +7,8 @@ import { canOpenPremium, getUserPlan } from "@modules/billing/plans";
 import { cloudinaryRemoveImage, cloudinaryUploadImage } from "@shared/integrations/cloudinary";
 import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
-import { assertValid } from "@shared/utils/validation";
-import { recipeSchema, recipeUpdateSchema } from "./recipe.validation";
-import { RecipeData, RecipeFilter } from "./recipe.types";
+import { RecipeCreateInput, RecipeUpdateInput } from "./recipe.validation";
+import { RecipeFilter } from "./recipe.types";
 
 
 const MAX_BASIC_RECIPES = 10;
@@ -33,23 +32,17 @@ const removeTempFile = (filePath: string | undefined) => {
 
 
 
-/** Create a recipe from the admin form; `imagePath` is the uploaded image's temporary file. */
-export const createRecipe = async (data: RecipeData, imagePath: string | undefined, adminId: string | undefined) => {
-    // Multipart forms send everything as text.
-    const body = { ...data, cookTime: +data.cookTime, servings: +data.servings, premium: Boolean(data.premium) };
-    const { name, description, level, cookTime, servings, premium } = body;
-    const ingredientsArray = toList(body.ingredients) ?? [];
-    const instructionsArray = toList(body.instructions) ?? [];
-
-    // image validation 
-    if (!imagePath) {
-        throw new HttpError(400, "No image provided.");
-    }
+/**
+ * Create a recipe from the admin form (input checked and coerced by recipeCreateSchema
+ * on the route); `imagePath` is the uploaded image's temporary file.
+ */
+export const createRecipe = async (data: RecipeCreateInput, imagePath: string, adminId: string | undefined) => {
+    const { name, description, level, cookTime, servings, premium } = data;
+    const ingredientsArray = toList(data.ingredients) ?? [];
+    const instructionsArray = toList(data.instructions) ?? [];
 
     let recipe;
     try {
-        assertValid(recipeSchema, body);
-
         const image = await cloudinaryUploadImage(imagePath);
 
         recipe = await Recipe.create({
@@ -190,16 +183,12 @@ export const deleteRecipe = async (id: string, adminId: string | undefined) => {
 
 
 /** Replace a recipe's image with the uploaded one (temporary file at `imagePath`). */
-export const updateRecipeImage = async (id: string, imagePath: string | undefined, adminId: string | undefined) => {
+export const updateRecipeImage = async (id: string, imagePath: string, adminId: string | undefined) => {
     let recipe, image;
     try {
         recipe = await Recipe.findById(id);
         if (!recipe) {
             throw new HttpError(404, "Recipe not found");
-        }
-
-        if (!imagePath) {
-            throw new HttpError(400, "No image provided.");
         }
 
         image = await cloudinaryUploadImage(imagePath);
@@ -230,32 +219,24 @@ export const updateRecipeImage = async (id: string, imagePath: string | undefine
 
 
 
-/** Change some of a recipe's details. */
-export const updateRecipe = async (id: string, data: RecipeData, adminId: string | undefined) => {
-    // Multipart forms send everything as text.
-    const body = { ...data };
-    if (body.cookTime) body.cookTime = +body.cookTime;
-    if (body.servings) body.servings = +body.servings;
-    if (body.premium !== undefined) body.premium = Boolean(body.premium);
-
-    const { name, description, level, cookTime, servings, premium } = body;
+/** Change some of a recipe's details (input checked by recipeUpdateSchema on the route; absent fields stay as they are). */
+export const updateRecipe = async (id: string, data: RecipeUpdateInput, adminId: string | undefined) => {
+    const { name, description, level, cookTime, servings, premium } = data;
 
     const recipe = await Recipe.findById(id);
     if (!recipe) {
         throw new HttpError(404, "Recipe not found");
     }
 
-    assertValid(recipeUpdateSchema, body);
-
-    const ingredientsArray = body.ingredients !== undefined ? toList(body.ingredients) : undefined;
-    const instructionsArray = body.instructions !== undefined ? toList(body.instructions) : undefined;
+    const ingredientsArray = data.ingredients !== undefined ? toList(data.ingredients) : undefined;
+    const instructionsArray = data.instructions !== undefined ? toList(data.instructions) : undefined;
 
     const updatedRecipe = await Recipe.findByIdAndUpdate(id, {
         name,
         description,
         ingredients: ingredientsArray,
         instructions: instructionsArray,
-        level: level ? level as any : undefined,
+        level,
         cookTime,
         servings,
         premium
@@ -269,7 +250,7 @@ export const updateRecipe = async (id: string, data: RecipeData, adminId: string
         targetId: updatedRecipe?._id,
         targetModel: "Recipe",
         details: {
-            updates: body,
+            updates: data,
             message: `Admin updated details for recipe: ${updatedRecipe?.name}`
         }
     });

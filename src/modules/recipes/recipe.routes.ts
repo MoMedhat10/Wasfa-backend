@@ -1,6 +1,8 @@
 import { createRecipe, deleteRecipe, getIngredientNames, getMatches, getRecipe, getRecipes, getRecipesCount, toggleFavoriteRecipe, updateRecipe, updateRecipeImage } from "./recipe.controller";
 import express from "express";
-import photoUpload from "@shared/middlewares/upload.middleware";
+import photoUpload, { requireUpload } from "@shared/middlewares/upload.middleware";
+import { validateBody } from "@shared/middlewares/validate.middleware";
+import { recipeCreateSchema, recipeUpdateSchema } from "./recipe.validation";
 import validateObjectIds from "@shared/middlewares/validateObjectId";
 import { adminRoute, optionalUser, protectedRoute } from "@shared/middlewares/auth.middleware";
 const router = express.Router();
@@ -9,7 +11,7 @@ const router = express.Router();
 
 
 router.route("/")
-   .post( adminRoute ,photoUpload.single("image") , createRecipe)
+   .post( adminRoute ,photoUpload.single("image") , requireUpload, validateBody(recipeCreateSchema), createRecipe)
    .get(getRecipes)
 
 
@@ -20,10 +22,10 @@ router.get("/ingredients", getIngredientNames)
    router.route("/:id")
    .delete(validateObjectIds, adminRoute, deleteRecipe)
    .get(validateObjectIds, optionalUser, getRecipe)
-   .put(validateObjectIds, adminRoute, updateRecipe)
+   .put(validateObjectIds, adminRoute, validateBody(recipeUpdateSchema), updateRecipe)
  
 
-   router.put("/upload-image/:id", adminRoute , validateObjectIds, photoUpload.single("image"), updateRecipeImage)
+   router.put("/upload-image/:id", adminRoute , validateObjectIds, photoUpload.single("image"), requireUpload, updateRecipeImage)
 
 router.get("/count", adminRoute , getRecipesCount)
 

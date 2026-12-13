@@ -2,7 +2,8 @@ import { Request, Response } from "express"
 import asyncHandler from "express-async-handler";
 import * as recipeService from "./recipe.service";
 import { findMatches, getIngredientSuggestions } from "./recipe-matching.service";
-import { RecipeData, RecipeFilter } from "./recipe.types";
+import { RecipeFilter } from "./recipe.types";
+import { RecipeCreateInput, RecipeUpdateInput } from "./recipe.validation";
 
 
 
@@ -12,8 +13,8 @@ import { RecipeData, RecipeFilter } from "./recipe.types";
  * @method  POST
  * @access  private (admin only)
  */
-export const createRecipe = asyncHandler(async (req: Request<{}, {}, RecipeData>, res: Response) => {
-    res.status(201).json(await recipeService.createRecipe(req.body, req.file?.path, req.user?._id));
+export const createRecipe = asyncHandler(async (req: Request<{}, {}, RecipeCreateInput>, res: Response) => {
+    res.status(201).json(await recipeService.createRecipe(req.body, req.file!.path, req.user?._id));
 })
 
 
@@ -99,7 +100,7 @@ export const deleteRecipe = asyncHandler(async (req: Request<{ id: string }>, re
  * @access   private  (admin only)
  */
 export const updateRecipeImage = asyncHandler(async (req: Request<{ id: string }>, res: Response) => {
-    res.status(200).json(await recipeService.updateRecipeImage(req.params.id, req.file?.path, req.user?._id));
+    res.status(200).json(await recipeService.updateRecipeImage(req.params.id, req.file!.path, req.user?._id));
 })
 
 
@@ -110,7 +111,7 @@ export const updateRecipeImage = asyncHandler(async (req: Request<{ id: string }
  * @method  PUT
  * @access  private (admin only)
  */
-export const updateRecipe = asyncHandler(async (req: Request<{ id: string }, {}, RecipeData>, res: Response) => {
+export const updateRecipe = asyncHandler(async (req: Request<{ id: string }, {}, RecipeUpdateInput>, res: Response) => {
     res.status(200).json(await recipeService.updateRecipe(req.params.id, req.body, req.user?._id));
 })
 
