@@ -1,7 +1,6 @@
 import { Document, Schema, model, Types } from "mongoose";
-import { z } from "zod";
 
-interface IActivity extends Document {
+export interface IActivity extends Document {
     user: Types.ObjectId;
     action: string;
     details?: Record<string, any>;
@@ -37,17 +36,5 @@ const activitySchema = new Schema<IActivity>(
 
 const Activity = model<IActivity>("Activity", activitySchema);
 
-
-const activityZodSchema = z.object({
-    user: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid User ObjectId"),
-    action: z.string().min(1).trim(),
-    details: z.record(z.string(), z.any()).optional(),
-    targetId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid Target ObjectId").optional(),
-    targetModel: z.string().optional(),
-});
-
-export const validateActivity = (data: unknown) => {
-    return activityZodSchema.safeParse(data);
-};
 
 export default Activity;
