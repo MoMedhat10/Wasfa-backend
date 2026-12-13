@@ -19,7 +19,7 @@ import activityRoute from "@modules/activity/activity.routes"
 import statsRoute from "@modules/stats/stats.routes"
 import usersRoute from "@modules/users/users.routes"
 import paymentsRoute from "@modules/billing/billing.routes"
-import { webhookHandler } from "@modules/billing/billing.controller";
+import { webhookHandler } from "@modules/billing/webhook.controller";
 
 
 
