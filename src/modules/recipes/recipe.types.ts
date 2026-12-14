@@ -1,14 +1,14 @@
-import { filterType, sortByType, sortType } from "@shared/types/query";
-
-
-/** Query string of GET /api/recipes. */
+/**
+ * Query string of GET /api/recipes. Everything arrives as text (or a list, when repeated),
+ * whatever the client meant, so listRecipes checks each value.
+ */
 export interface RecipeFilter {
-    sortBy?: sortByType;
-    sort?: sortType;
-    filter?: filterType;
-    page?: number;
-    limit?: number;
-    ingredients?: string | string[];
-    search?: string;
-    type?: string;
+    sortBy?: unknown;
+    sort?: unknown;
+    filter?: unknown;
+    page?: unknown;
+    limit?: unknown;
+    ingredients?: unknown;
+    search?: unknown;
+    type?: unknown;
 }

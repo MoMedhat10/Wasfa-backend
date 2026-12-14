@@ -23,6 +23,8 @@ const storage = multer.diskStorage({
   },
 });
 
+const MAX_IMAGE_MB = 5;
+
 const photoUpload = multer({
   storage: storage,
   fileFilter: function (req, file, cb) {
@@ -34,11 +36,19 @@ const photoUpload = multer({
     }
   },
   limits: {
-    fileSize: 1024 * 1024 * 5, // 5 mb
+    fileSize: 1024 * 1024 * MAX_IMAGE_MB,
   },
 });
 
 export default photoUpload;
+
+/** Multer's errors are the client's mistake (file too big, unexpected field): the HttpError for one, if it is one. */
+export const toUploadError = (err: unknown) => {
+  if (!(err instanceof multer.MulterError)) return undefined;
+  return err.code === "LIMIT_FILE_SIZE"
+    ? new HttpError(413, `Image is too large (${MAX_IMAGE_MB} MB at most)`)
+    : new HttpError(400, err.message);
+};
 
 /** After photoUpload: rejects the request when no image came with it (or it wasn't an image). */
 export const requireUpload = (req: Request, _res: Response, next: NextFunction) => {

@@ -11,7 +11,7 @@ interface IUser extends Document {
     isBanned: boolean,
     subscription: Types.ObjectId | null,
     stripeCustomerId: string | null,
-    favoriteRecipes: [{ type: Schema.Types.ObjectId, ref: "Recipe" }]
+    favoriteRecipes: Types.ObjectId[]
 }
  
 
@@ -49,7 +49,18 @@ const userSchema = new Schema<IUser>({
     favoriteRecipes: [{ type: Schema.Types.ObjectId, ref: "Recipe" }],
     isVerified: { type: Boolean, default: false },
     isAdmin: { type: Boolean, default: false }
-}, { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } })
+}, {
+    timestamps: true,
+    toJSON: {
+        virtuals: true,
+        // The hash never leaves the server, whichever query forgot to deselect it.
+        transform: (_doc, ret: Record<string, unknown>) => {
+            delete ret.password;
+            return ret;
+        },
+    },
+    toObject: { virtuals: true },
+})
 
 
 userSchema.virtual("comments", {

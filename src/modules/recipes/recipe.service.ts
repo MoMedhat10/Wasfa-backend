@@ -9,6 +9,7 @@ import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
 import { RecipeCreateInput, RecipeUpdateInput } from "./recipe.validation";
 import { RecipeFilter } from "./recipe.types";
+import { containsText, pagination } from "@shared/utils/query";
 
 
 const MAX_BASIC_RECIPES = 10;
@@ -17,12 +18,17 @@ const MAX_PRO_RECIPES = 20;
 /** Ingredients a locked premium recipe still shows. */
 const PREVIEW_INGREDIENTS = 3;
 
+/** Average rating a recipe needs for the "Top rated" filter. */
+const HIGH_RATING = 4;
 
-/** A list field sent either as an array or as one comma-separated string. */
-const toList = (value: string[] | string | undefined): string[] | undefined => {
-    if (Array.isArray(value)) return value as string[];
-    if (typeof value === "string") return value.split(",");
-    return undefined;
+/** Fields the recipe list can be sorted by ("rating" is the average of the comments' ratings). */
+const SORTABLE = ["name", "rating", "cookTime", "servings", "createdAt"];
+
+
+/** A list field sent either as an array or as one comma-separated string; each item trimmed, empty ones dropped. */
+const toList = (value: unknown): string[] | undefined => {
+    const items = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : undefined;
+    return items?.map(item => String(item).trim()).filter(item => item.length > 0);
 };
 
 /** Remove an upload's temporary file once it has gone to Cloudinary (or been rejected). */
@@ -81,54 +87,85 @@ export const createRecipe = async (data: RecipeCreateInput, imagePath: string, a
 
 /** One page of recipes, searched, filtered and sorted. */
 export const listRecipes = async (filter: RecipeFilter) => {
-    let { sort = "asc", sortBy = "name", filter: duration = "all", page = 1, limit = 6, ingredients, search, type } = filter;
+    const { sort, sortBy, filter: duration, ingredients, search, type } = filter;
+    const { page, limit, skip } = pagination(filter, { defaultLimit: 6, maxLimit: 50 });
 
-    const sanitizedIngredients = (toList(ingredients) ?? []).map(i => i.trim()).filter(i => i.length > 0);
+    const query: Record<string, unknown> = {};
 
-
-    const skip = (Number(page) - 1) * Number(limit);
-    const query: any = {};
-    const sortQuery: any = {};
-
-    if (search && typeof search === "string" && search.trim() !== "" && search.trim().toLowerCase() !== "undefined" && search.trim().toLowerCase() !== "null") {
-        query.name = { $regex: search.trim(), $options: "i" };
+    // The home page has sent the text "undefined"/"null" for an empty search box.
+    const name = typeof search === "string" && !["undefined", "null"].includes(search.trim().toLowerCase())
+        ? containsText(search)
+        : undefined;
+    if (name) {
+        query.name = name;
     }
 
     if (type === "premium") {
         query.premium = true;
-    }
-
-    if (type === "free") {
+    } else if (type === "free") {
         query.premium = false;
-    } 
+    }
 
     if (duration === "quick") {
         query.cookTime = { $lte: 30 };
-    }
-
-    if (duration === "medium") {
+    } else if (duration === "medium") {
         query.cookTime = { $gt: 30, $lte: 60 };
-    }
-
-    if (duration === "long") {
+    } else if (duration === "long") {
         query.cookTime = { $gt: 60 };
     }
 
-    if (sanitizedIngredients.length > 0) {
-        query.ingredients = { $all: sanitizedIngredients };
+    const ingredientLines = toList(ingredients) ?? [];
+    if (ingredientLines.length > 0) {
+        query.ingredients = { $all: ingredientLines };
     }
 
-    sortQuery[sortBy] = sort === "asc" ? 1 : -1;
+    const sortField = typeof sortBy === "string" && SORTABLE.includes(sortBy) ? sortBy : "name";
+    const direction = sort === "desc" ? -1 : 1;
+    const needsRating = sortField === "rating" || duration === "high-rated";
 
-    const recipes = await Recipe.find(query).sort(sortQuery).skip(skip).limit(Number(limit)).populate("comments", ["-__v"]);
-    const total = await Recipe.countDocuments(query);
-    const totalPages = Math.ceil(total / Number(limit));
+    // The rating isn't stored on the recipe: it is the average of its comments' ratings, so the
+    // database works it out here. This query only decides which recipes, in what order; the page's
+    // recipes are then loaded normally, so the response looks the same whatever the sort.
+    const [result] = await Recipe.aggregate<{ ids: { _id: unknown }[]; total: { n: number }[] }>([
+        { $match: query },
+        ...(needsRating ? [
+            {
+                $lookup: {
+                    from: Comment.collection.name,
+                    localField: "_id",
+                    foreignField: "recipeId",
+                    as: "ratings",
+                    pipeline: [{ $project: { rating: 1 } }],
+                },
+            },
+            { $addFields: { rating: { $avg: "$ratings.rating" } } },
+            // Unrated recipes go last whichever way the list is sorted.
+            { $addFields: { rated: { $cond: [{ $eq: ["$rating", null] }, 0, 1] } } },
+        ] : []),
+        ...(duration === "high-rated" ? [{ $match: { rating: { $gte: HIGH_RATING } } }] : []),
+        {
+            $sort: sortField === "rating"
+                ? { rated: -1, rating: direction, name: 1, _id: 1 }
+                : { [sortField]: direction, _id: 1 },
+        },
+        {
+            $facet: {
+                ids: [{ $skip: skip }, { $limit: limit }, { $project: { _id: 1 } }],
+                total: [{ $count: "n" }],
+            },
+        },
+    ]);
 
+    const ids = result.ids.map(r => String(r._id));
+    const found = await Recipe.find({ _id: { $in: ids } }).populate("comments", ["-__v"]);
+    const recipes = ids.map(id => found.find(r => String(r._id) === id)).filter(r => r !== undefined);
+
+    const total = result.total[0]?.n ?? 0;
 
     return {
         recipes,
         total,
-        totalPages,
+        totalPages: Math.ceil(total / limit),
         page,
         limit
     };
@@ -166,6 +203,8 @@ export const deleteRecipe = async (id: string, adminId: string | undefined) => {
     await cloudinaryRemoveImage(recipe.image.public_id);
     await Recipe.findByIdAndDelete(id);
     await Comment.deleteMany({ recipeId: id });
+    // Otherwise the deleted recipe keeps taking a place in users' capped favourites.
+    await User.updateMany({ favoriteRecipes: recipe._id }, { $pull: { favoriteRecipes: recipe._id } });
 
 
     await logActivity({
@@ -260,7 +299,10 @@ export const updateRecipe = async (id: string, data: RecipeUpdateInput, adminId:
 
 
 
-/** Add a recipe to the user's favourites, or take it out. Paid plans cap how many they can keep. */
+/**
+ * Add a recipe to the user's favourites, or take it out. Saving is for paid plans, which cap how
+ * many they keep; anyone can take a favourite out.
+ */
 export const toggleFavorite = async (userId: string | undefined, recipeId: string) => {
     let user = await User.findById(userId);
     if (!user) {
@@ -277,6 +319,9 @@ export const toggleFavorite = async (userId: string | undefined, recipeId: strin
         user = await User.findByIdAndUpdate(userId, { $pull: { favoriteRecipes: recipeId } }, { new: true });
     } else {
         const plan = await getUserPlan(userId!);
+        if (plan === "FREE") {
+            throw new HttpError(403, "Upgrade to a paid plan to save favourite recipes");
+        }
         if (plan === "BASIC" && user.favoriteRecipes.length >= MAX_BASIC_RECIPES) {
             throw new HttpError(403, "Basic plan users can only favorite 10 recipes");
         }

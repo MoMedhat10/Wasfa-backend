@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import { HttpError } from "@shared/errors/HttpError";
+import { toUploadError } from "./upload.middleware";
 
 
 
@@ -18,6 +19,7 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
     if (req.file?.path && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
     }
+    err = toUploadError(err) ?? err;
     if (err instanceof HttpError) {
         if (err.status >= 500) {
             res.err = err; // logged by pino-http with its real stack

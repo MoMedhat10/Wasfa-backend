@@ -18,6 +18,7 @@ router.route("/")
 // Before "/:id", so these names aren't read as a recipe id.
 router.get("/match", optionalUser, getMatches)
 router.get("/ingredients", getIngredientNames)
+router.get("/count", adminRoute , getRecipesCount)
 
    router.route("/:id")
    .delete(validateObjectIds, adminRoute, deleteRecipe)
@@ -26,8 +27,6 @@ router.get("/ingredients", getIngredientNames)
  
 
    router.put("/upload-image/:id", adminRoute , validateObjectIds, photoUpload.single("image"), requireUpload, updateRecipeImage)
-
-router.get("/count", adminRoute , getRecipesCount)
 
 router.put("/favorite/:id", protectedRoute , validateObjectIds, toggleFavoriteRecipe)
 

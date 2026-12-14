@@ -12,15 +12,16 @@ const premiumFlag = z.preprocess(
 
 /** Every recipe field, with no defaults (see recipeUpdateSchema). */
 const recipeFields = {
+    // trim() first: Zod runs these in order, so the lengths are checked on the trimmed text.
     name: z.string()
-        .min(2, "Username must be at least 2 characters long")
-        .max(20, "Username cannot exceed 20 characters")
-        .trim(),
+        .trim()
+        .min(2, "Name must be at least 2 characters long")
+        .max(20, "Name cannot exceed 20 characters"),
 
     description: z.string()
+        .trim()
         .min(5, "Description must be at least 5 characters long")
-        .max(100, "Description cannot exceed 100 characters")
-        .trim(),
+        .max(100, "Description cannot exceed 100 characters"),
 
     // Comma-separated in the form; recipe.service splits them.
     ingredients: z.string()
