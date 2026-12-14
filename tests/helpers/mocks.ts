@@ -51,5 +51,6 @@ export function mockStripe() {
         checkoutSessionsCreate: vi.spyOn(stripe.checkout.sessions, "create").mockImplementation(unexpected("checkout.sessions.create")),
         billingPortalSessionsCreate: vi.spyOn(stripe.billingPortal.sessions, "create").mockImplementation(unexpected("billingPortal.sessions.create")),
         subscriptionsRetrieve: vi.spyOn(stripe.subscriptions, "retrieve").mockImplementation(unexpected("subscriptions.retrieve")),
+        subscriptionsCancel: vi.spyOn(stripe.subscriptions, "cancel").mockImplementation(unexpected("subscriptions.cancel")),
     };
 }

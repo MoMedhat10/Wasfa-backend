@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { listUsers, toggleBan } from "./users.service";
+import { pagination } from "@shared/utils/query";
 
 
 /**
@@ -10,8 +11,7 @@ import { listUsers, toggleBan } from "./users.service";
  */
 export const getAllUsers = async (req: Request, res: Response) => {
     const { search, role, status } = req.query;
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
+    const { page, limit } = pagination(req.query, { defaultLimit: 10, maxLimit: 100 });
 
     res.json(await listUsers({ search, role, status, page, limit }));
 }

@@ -10,7 +10,7 @@ import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
 import { LoginInput, RegisterInput } from "./auth.validation";
 import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
 import VerificationToken from "@modules/verification/verificationToken.model";
-import { Types } from "mongoose";
+import { findUserFromLink } from "@modules/users/user.lookup";
 
 
 /** The same answer for an unknown email and a wrong password, so accounts can't be discovered. */
@@ -18,15 +18,6 @@ const invalidCredentials = () => new HttpError(400, "Invalid email or password."
 
 /** Banned users are refused; isBanned lets the app show its banned page. */
 const bannedError = () => new HttpError(403, "Your account is banned", { isBanned: true });
-
-/** A user id from a link; a mangled one is simply an unknown user (404), not a server error. */
-const findUserFromLink = async (userId: string) => {
-    const user = Types.ObjectId.isValid(userId) ? await User.findById(userId) : null;
-    if (!user) {
-        throw new HttpError(404, "User not found!");
-    }
-    return user;
-};
 
 
 /** Create an unverified account and email the verification link. Input is checked by registerSchema on the route. */

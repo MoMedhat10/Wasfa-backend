@@ -6,15 +6,19 @@ import { HttpError } from "@shared/errors/HttpError";
 import { logger } from "@shared/utils/logger";
 import { EmailInput, NewPasswordInput } from "./password.validation";
 import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
+import { findUserFromLink } from "@modules/users/user.lookup";
 
 
-/** Email a password reset link to the account with this address. */
+/**
+ * Email a password reset link to the account with this address. An unknown address gets
+ * the same quiet success, so the endpoint never reveals which emails have an account.
+ */
 export const sendResetLink = async (data: EmailInput) => {
     const { email } = data;
 
     const user = await User.findOne({ email });
     if (!user) {
-        throw new HttpError(404, "User not found!");
+        return;
     }
 
     const verificationToken = await issueToken(user._id, "reset-password");
@@ -40,10 +44,7 @@ export const sendResetLink = async (data: EmailInput) => {
 
 /** The user and token behind a reset link; throws when either is gone. */
 const findResetTarget = async (userId: string, token: string) => {
-    const user = await User.findById(userId);
-    if (!user) {
-        throw new HttpError(404, "User not found!");
-    }
+    const user = await findUserFromLink(userId);
 
     const verificationToken = await findValidToken(user._id, token, "reset-password");
     if (!verificationToken) {

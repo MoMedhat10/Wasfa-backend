@@ -1,7 +1,13 @@
 import User from "./user.model";
+import Comment from "@modules/comments/comment.model";
+import Subscription from "@modules/billing/subscription.model";
+import VerificationToken from "@modules/verification/verificationToken.model";
+import { stripe } from "@modules/billing/stripe.client";
+import { LIVE_STATUSES } from "@modules/billing/plans";
 import { logActivity } from "@modules/activity/activity.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
+import { containsText } from "@shared/utils/query";
 
 
 const SUBSCRIPTION_FIELDS = "user stripeSubscriptionId stripePriceId status currentPeriodStart currentPeriodEnd cancelAtPeriodEnd";
@@ -25,34 +31,70 @@ export const getProfile = async (userId: string, requester: AuthUser | undefined
         throw new HttpError(404, 'User not found');
     }
 
+    // 403, not 401: the requester is logged in, just not allowed. A 401 would make the
+    // frontend refresh its token and retry for nothing.
     if (user._id.toString() !== requester?._id.toString()) {
-        throw new HttpError(401, 'Unauthorized');
+        throw new HttpError(403, 'Access denied');
     }
 
     return user;
 };
 
 
-/** Delete a user account (admins only). */
+/**
+ * Cancel the user's subscriptions that Stripe still bills. Throws if Stripe can't, so the
+ * caller stops before deleting an account that would keep being charged.
+ */
+const cancelLiveSubscriptions = async (userId: string) => {
+    const live = await Subscription.find({ user: userId, status: { $in: LIVE_STATUSES } });
+
+    for (const subscription of live) {
+        try {
+            await stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+        } catch (error) {
+            // Stripe no longer has it, so there's nothing left to bill.
+            if ((error as { code?: string }).code === "resource_missing") continue;
+            throw error;
+        }
+    }
+};
+
+
+/**
+ * Delete a user account and everything that belongs only to them (admins only).
+ * Admins can't be deleted, not even by themselves.
+ */
 export const deleteUser = async (userId: string, requester: AuthUser | undefined) => {
+    if (!requester?.isAdmin) {
+        throw new HttpError(403, 'Access denied');
+    }
+
     const user = await User.findById(userId);
     if (!user) {
         throw new HttpError(404, 'User not found');
     }
 
-    if (!requester || !requester.isAdmin ) {
-        throw new HttpError(401, 'Unauthorized');
+    if (user.isAdmin) {
+        throw new HttpError(403, 'Cannot delete an admin');
     }
 
+    // First, while everything can still be kept if it fails.
+    await cancelLiveSubscriptions(userId);
+
+    await Promise.all([
+        Comment.deleteMany({ userId }),
+        Subscription.deleteMany({ user: userId }),
+        VerificationToken.deleteMany({ userId }),
+    ]);
     await User.findByIdAndDelete(userId);
 
     await logActivity({
-        user: userId,
+        user: requester._id,
         action: "DELETED_ACCOUNT",
         targetId: userId,
         targetModel: "User",
         details: {
-            message: `User ${user.username} deleted their account`
+            message: `Admin deleted user ${user.username}`
         }
     });
 };
@@ -72,8 +114,9 @@ export const listUsers = async ({ search, role, status, page, limit }: UserListF
 
     const query: any = {};
 
-    if (search) {
-        query.username = { $regex: search, $options: "i" };
+    const username = containsText(search);
+    if (username) {
+        query.username = username;
     }
 
     if (role === "admin") {
