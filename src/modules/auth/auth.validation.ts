@@ -9,16 +9,19 @@ export const registerSchema = z.object({
         .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
         .trim(),
 
+    // Trimmed and lowercased BEFORE the format check: one address is one account,
+    // whatever spaces or capitals come with it.
     email: z.string()
-        .email("Invalid email address")
-        .trim(),
+        .trim()
+        .toLowerCase()
+        .email("Invalid email address"),
 
     password: strongPassword,
 });
 
 
 export const loginSchema = z.object({
-    email: z.string().email("Invalid email address").trim(),
+    email: z.string().trim().toLowerCase().email("Invalid email address"),
     // No .trim(): compared against the hash as typed.
     password: z.string().min(8, "Password must be at least 8 characters long"),
 })

@@ -7,13 +7,13 @@ import { z } from "zod";
  */
 export const strongPassword = z.string()
     .min(8, "Password must be at least 8 characters long")
-    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, {
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/, {
         message: "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
     });
 
 
 export const emailSchema = z.object({
-    email: z.string().email("Invalid email address").trim(),
+    email: z.string().trim().toLowerCase().email("Invalid email address"),
 })
 
 

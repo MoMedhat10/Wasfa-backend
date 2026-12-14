@@ -71,6 +71,15 @@ describe("protectedRoute", () => {
         expect(res.status).toBe(401);
     });
 
+    it("answers 403 for a banned user's token, flagged so the app can show the banned page", async () => {
+        const bannedToken = generateAccessToken({ _id: userId, isAdmin: false, isBanned: true });
+
+        const res = await request(app).get("/protected").set(bearer(bannedToken));
+
+        expect(res.status).toBe(403);
+        expect(res.body).toEqual({ message: "Your account is banned", isBanned: true });
+    });
+
     it("answers 401 for 'Bearer ' with nothing after it", async () => {
         const res = await request(app).get("/protected").set("Authorization", "Bearer ");
 
@@ -91,6 +100,14 @@ describe("optionalUser", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.user._id).toBe(userId);
+    });
+
+    it("answers 403 for a banned user's token on public pages too", async () => {
+        const bannedToken = generateAccessToken({ _id: userId, isAdmin: false, isBanned: true });
+
+        const res = await request(app).get("/optional").set(bearer(bannedToken));
+
+        expect(res.status).toBe(403);
     });
 
     it("answers 401 for a bad token instead of treating the caller as anonymous", async () => {

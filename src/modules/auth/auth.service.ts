@@ -9,6 +9,24 @@ import { AuthUser } from "@shared/types/auth";
 import { generateAccessToken, generateRefreshToken } from "./auth.tokens";
 import { LoginInput, RegisterInput } from "./auth.validation";
 import { findValidToken, issueToken } from "@modules/verification/verificationToken.service";
+import VerificationToken from "@modules/verification/verificationToken.model";
+import { Types } from "mongoose";
+
+
+/** The same answer for an unknown email and a wrong password, so accounts can't be discovered. */
+const invalidCredentials = () => new HttpError(400, "Invalid email or password.");
+
+/** Banned users are refused; isBanned lets the app show its banned page. */
+const bannedError = () => new HttpError(403, "Your account is banned", { isBanned: true });
+
+/** A user id from a link; a mangled one is simply an unknown user (404), not a server error. */
+const findUserFromLink = async (userId: string) => {
+    const user = Types.ObjectId.isValid(userId) ? await User.findById(userId) : null;
+    if (!user) {
+        throw new HttpError(404, "User not found!");
+    }
+    return user;
+};
 
 
 /** Create an unverified account and email the verification link. Input is checked by registerSchema on the route. */
@@ -34,7 +52,16 @@ export const register = async (data: RegisterInput) => {
 
     const verificationToken = await issueToken(newUser._id, "verify-email");
 
-    await sendVerificationEmail({ email, username: newUser.username, userId: newUser._id.toString() }, verificationToken.token);
+    try {
+        await sendVerificationEmail({ email: newUser.email, username: newUser.username, userId: newUser._id.toString() }, verificationToken.token);
+    } catch (err) {
+        // Without the email the account could never be verified, and the address would stay
+        // taken: remove it so the user can simply register again.
+        logger.error({ err, userId: newUser._id.toString() }, "Failed to send verification email; removing the new account");
+        await VerificationToken.deleteMany({ userId: newUser._id });
+        await User.findByIdAndDelete(newUser._id);
+        throw new HttpError(500, "Failed to send verification email!");
+    }
 
     await logActivity({
         user: newUser._id,
@@ -54,16 +81,21 @@ export const login = async (data: LoginInput) => {
 
     const user = await User.findOne({ email });
     if (!user) {
-        throw new HttpError(400, "invalid email or password.");
+        throw invalidCredentials();
+    }
+
+    // The password is checked first: only its owner learns that the account is unverified or banned.
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+        throw invalidCredentials();
     }
 
     if (!user.isVerified) {
         throw new HttpError(400, "please verify your account to login.");
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-        throw new HttpError(400, "Invalid email or password.");
+    if (user.isBanned) {
+        throw bannedError();
     }
 
     const accessToken = generateAccessToken({ _id: user._id.toString(), isAdmin: user.isAdmin, isBanned: user.isBanned });
@@ -99,6 +131,11 @@ export const refreshAccessToken = async (refreshToken: string) => {
         throw new HttpError(401, "User not found");
     }
 
+    // A ban ends the session at the next refresh (access tokens live 5 minutes).
+    if (user.isBanned) {
+        throw bannedError();
+    }
+
     // Generate new access token with fresh user data
     return generateAccessToken({
         _id: user._id.toString(),
@@ -110,10 +147,7 @@ export const refreshAccessToken = async (refreshToken: string) => {
 
 /** Mark the account verified when the emailed link is valid. */
 export const verifyEmail = async (userId: string, token: string) => {
-    const user = await User.findById(userId);
-    if (!user) {
-        throw new HttpError(404, "User not found!");
-    }
+    const user = await findUserFromLink(userId);
 
     const verificationToken = await findValidToken(user._id, token, "verify-email");
 
@@ -143,10 +177,7 @@ export const resendVerification = async (userId: string) => {
         throw new HttpError(400, "User ID is required!");
     }
 
-    const user = await User.findById(userId);
-    if (!user) {
-        throw new HttpError(404, "User not found!");
-    }
+    const user = await findUserFromLink(userId);
 
     if (user.isVerified) {
         throw new HttpError(400, "User already verified!");
@@ -158,6 +189,8 @@ export const resendVerification = async (userId: string) => {
         await sendVerificationEmail({ email: user.email!, username: user.username!, userId: user._id.toString() }, verificationToken.token);
     }
     catch (err: unknown) {
-        throw new HttpError(500, err instanceof Error ? err.message : "Something went wrong!");
+        // Brevo's own message can describe our configuration; it goes to the logs, not the client.
+        logger.error({ err, userId: user._id.toString() }, "Failed to resend verification email");
+        throw new HttpError(500, "Failed to send verification email!");
     }
 };

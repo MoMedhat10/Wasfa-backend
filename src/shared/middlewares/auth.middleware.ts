@@ -17,6 +17,10 @@ export const protectedRoute = (req: Request , res: Response , next: NextFunction
 
     try{
         const decodedPayLoad = jwt.verify(token! , process.env.TOKENS_SECRET_KEY!) as AuthUser ;
+        if (decodedPayLoad.isBanned) {
+            // isBanned lets the app show its banned page instead of a generic error.
+            return res.status(403).json({ message: "Your account is banned", isBanned: true });
+        }
         req.user = decodedPayLoad;
         return next();
     }

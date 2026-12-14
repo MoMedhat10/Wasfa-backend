@@ -28,6 +28,8 @@ const userSchema = new Schema<IUser>({
         required: true,
         unique: true,
         trim: true,
+        // One address is one account, whatever its casing (also lowercases query filters).
+        lowercase: true,
     },
     password: {
         type: String,
