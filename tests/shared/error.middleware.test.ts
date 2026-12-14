@@ -17,6 +17,9 @@ app.use(express.json());
 app.get("/http-error", () => {
     throw new HttpError(409, "Already exists", { field: "email" });
 });
+app.get("/http-500", () => {
+    throw new HttpError(500, "Failed to send email");
+});
 app.get("/plain-error", () => {
     throw new Error("Something broke inside");
 });
@@ -71,20 +74,40 @@ describe("errorHandler with any other error", () => {
         expect(res.status).toBe(500);
     });
 
-    it("hides the stack trace outside development", async () => {
+    it("hides the real message and stack outside development, answering a generic message", async () => {
+        // Internal errors can expose details (a MongoDB duplicate-key error names the collection
+        // and the value); the client gets a generic message, and the logger keeps the real one.
         vi.stubEnv("NODE_ENV", "production");
 
         const res = await request(app).get("/plain-error");
 
-        expect(res.body.stack).toBeUndefined();
+        expect(res.body).toEqual({ message: "Something went wrong" });
     });
 
-    it("includes the stack trace in development", async () => {
+    it("shows the real message and stack in development, to help debugging", async () => {
         vi.stubEnv("NODE_ENV", "development");
 
         const res = await request(app).get("/plain-error");
 
+        expect(res.body.message).toBe("Something broke inside");
         expect(res.body.stack).toMatch(/Error: Something broke inside/);
+    });
+
+    it("still shows the message of a 4xx outside development (it's meant for the client)", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+
+        const res = await request(app).get("/no/such/route");
+
+        expect(res.body.message).toBe("Not Found - /no/such/route");
+    });
+
+    it("still shows an HttpError's message, even a 500 one (those messages are written for the client)", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+
+        const res = await request(app).get("/http-500");
+
+        expect(res.status).toBe(500);
+        expect(res.body.message).toBe("Failed to send email");
     });
 });
 

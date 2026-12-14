@@ -19,6 +19,9 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
         fs.unlinkSync(req.file.path);
     }
     if (err instanceof HttpError) {
+        if (err.status >= 500) {
+            res.err = err; // logged by pino-http with its real stack
+        }
         res.status(err.status).json({ message: err.message, ...err.body });
         return;
     }
@@ -34,8 +37,16 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
         res.err = err;
     }
     res.status(statusCode);
+
+    const isDevelopment = process.env.NODE_ENV === "development";
+    if (statusCode >= 500 && !isDevelopment) {
+        // Unexpected errors can expose internals (database errors name collections and values).
+        // The client gets a generic message; the real error is in the logs.
+        res.json({ message: "Something went wrong" });
+        return;
+    }
     res.json({
         message: err.message,
-        stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+        stack: isDevelopment ? err.stack : undefined
     });
 }

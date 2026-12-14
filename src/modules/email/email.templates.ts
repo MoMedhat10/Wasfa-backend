@@ -1,3 +1,5 @@
+import { clientUrl } from "@shared/utils/client-url";
+
 
 
 type User = {
@@ -7,7 +9,7 @@ type User = {
 
 
 export const generateVerificationEmailTemplate = (user: User, verificationToken: string) => {
-    const link = `${process.env.CLIENT_DOMAIN}/users/${user.id}/verify/${verificationToken}`;
+    const link = clientUrl(`/users/${user.id}/verify/${verificationToken}`);
     const template = `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                     <div style="background-color: #f97316; padding: 20px; text-align: center;">
@@ -46,7 +48,7 @@ export const generateVerificationEmailTemplate = (user: User, verificationToken:
 
 
 export const generateResetPasswordEmailTemplate = (user: User, verificationToken: string) => {
-    const link = `${process.env.CLIENT_DOMAIN}/users/${user.id}/reset-password/${verificationToken}`;
+    const link = clientUrl(`/users/${user.id}/reset-password/${verificationToken}`);
     const template = `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                     <div style="background-color: #f97316; padding: 20px; text-align: center;">
