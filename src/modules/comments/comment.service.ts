@@ -4,28 +4,36 @@ import User from "@modules/users/user.model";
 import { logActivity } from "@modules/activity/activity.service";
 import { HttpError } from "@shared/errors/HttpError";
 import { AuthUser } from "@shared/types/auth";
+import { canOpenPremium } from "@modules/billing/plans";
 import { CommentCreateInput } from "./comment.validation";
 import { CommentFilter } from "./comment.types";
 
 
-/** Add a comment (with a rating) to a recipe. Input is checked by commentCreateSchema on the route. */
-export const createComment = async (data: CommentCreateInput) => {
-    const { recipeId, userId, body, rating } = data;
+/**
+ * Add a comment (with a rating) to a recipe, as the logged-in user. Input is checked by
+ * commentCreateSchema on the route. Only someone who can open a recipe may review it.
+ */
+export const createComment = async (data: CommentCreateInput, requester: AuthUser | undefined) => {
+    const { recipeId, body, rating } = data;
 
     const recipe = await Recipe.findById(recipeId);
     if (!recipe) {
         throw new HttpError(404, "Recipe not found");
     }
 
-    const user = await User.findById(userId);
+    const user = await User.findById(requester?._id);
     if (!user) {
         throw new HttpError(404, "User not found");
     }
 
-    const comment = await Comment.create({ recipeId, userId, body, username: user.username, rating });
+    if (recipe.premium && !(await canOpenPremium(requester))) {
+        throw new HttpError(403, "Subscribe to review premium recipes");
+    }
+
+    const comment = await Comment.create({ recipeId, userId: user._id, body, username: user.username, rating });
 
     await logActivity({
-        user: userId,
+        user: user._id,
         action: "CREATED_COMMENT",
         targetId: comment._id,
         targetModel: "Comment",
@@ -38,21 +46,18 @@ export const createComment = async (data: CommentCreateInput) => {
 };
 
 
-/** Every comment, with its author and recipe, for the admin table. */
-export const listComments = async ({ sortBy = "createdAt", sort = "desc" }: CommentFilter) => {
-    const sortQuery: any = {};
+/** Admin table sorts → MongoDB sort. A tie-break on _id keeps the order stable. */
+const COMMENT_SORTS: Record<string, Record<string, 1 | -1>> = {
+    "newest": { createdAt: -1, _id: -1 },
+    "oldest": { createdAt: 1, _id: 1 },
+    "high-rated": { rating: -1, createdAt: -1, _id: -1 },
+    "low-rated": { rating: 1, createdAt: -1, _id: -1 },
+};
 
-    if (sortBy === "newest") {
-        sortQuery.createdAt = -1;
-    } else if (sortBy === "oldest") {
-        sortQuery.createdAt = 1;
-    } else if (sortBy === "high-rated") {
-        sortQuery.rating = -1;
-    } else if (sortBy === "low-rated") {
-        sortQuery.rating = 1;
-    } else {
-        sortQuery[sortBy as string] = sort === "asc" ? 1 : -1;
-    }
+
+/** Every comment, with its author and recipe, for the admin table. */
+export const listComments = async ({ sortBy }: CommentFilter) => {
+    const sortQuery = (typeof sortBy === "string" && COMMENT_SORTS[sortBy]) || COMMENT_SORTS.newest;
 
     return Comment.find()
         .sort(sortQuery)
@@ -68,8 +73,9 @@ export const deleteComment = async (commentId: string, requester: AuthUser | und
         throw new HttpError(404, "Comment not found");
     }
 
-    if (requester?._id.toString() !== comment.userId.toString() && !requester!.isAdmin) {
-        throw new HttpError(401, "Unauthorized");
+    // 403, not 401: the requester is logged in, just not allowed.
+    if (requester?._id.toString() !== comment.userId.toString() && !requester?.isAdmin) {
+        throw new HttpError(403, "Access denied");
     }
 
     await Comment.findByIdAndDelete(commentId);
@@ -89,7 +95,7 @@ export const deleteComment = async (commentId: string, requester: AuthUser | und
 
 
 /** Change a comment's text: only its author may. */
-export const updateComment = async (commentId: string, body: string | undefined, requester: AuthUser | undefined) => {
+export const updateComment = async (commentId: string, body: string, requester: AuthUser | undefined) => {
     const user = await User.findById(requester?._id);
 
     const comment = await Comment.findById(commentId);
@@ -97,8 +103,9 @@ export const updateComment = async (commentId: string, body: string | undefined,
         throw new HttpError(404, "Comment not found");
     }
 
+    // Not even an admin: they may delete a comment, but not change what someone wrote.
     if (requester?._id.toString() !== comment.userId.toString()) {
-        throw new HttpError(401, "Unauthorized");
+        throw new HttpError(403, "Access denied");
     }
 
     const updatedComment = await Comment.findByIdAndUpdate(commentId, {

@@ -1,6 +1,7 @@
 import Subscription from "./subscription.model";
 import User from "@modules/users/user.model";
 import { AuthUser } from "@shared/types/auth";
+import { HttpError } from "@shared/errors/HttpError";
 
 
 export type Plan = "FREE" | "BASIC" | "PRO";
@@ -19,7 +20,7 @@ export const PLAN_PRICES: Record<string, string | undefined> = {
 export const getUserPlan = async (userId: string): Promise<Plan> => {
     const user = await User.findById(userId);
     if (!user) {
-        throw new Error("User not found");
+        throw new HttpError(404, "User not found");
     }
 
     const subscription = await Subscription.findById(user.subscription);

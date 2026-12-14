@@ -26,10 +26,11 @@ export const listRecentActivities = async (page: number, limit: number) => {
     const skip = (page - 1) * limit;
 
     const activities = await Activity.find()
-        .sort({ createdAt: -1 }) 
+        // _id breaks ties, so entries from the same millisecond keep one order across pages.
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
-        .populate("user", "username email profilePhoto"); 
+        .populate("user", "username email");
 
     const total = await Activity.countDocuments();
 
@@ -37,6 +38,7 @@ export const listRecentActivities = async (page: number, limit: number) => {
         activities,
         total,
         page,
+        limit,
         totalPages: Math.ceil(total / limit)
     };
 };

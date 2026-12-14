@@ -5,7 +5,7 @@
  * request.agent(app) is a client that keeps cookies between requests, like a browser.
  */
 import "../../helpers/mocks";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import request from "supertest";
 import app from "../../../src/app";
 import User from "@modules/users/user.model";
@@ -210,5 +210,34 @@ describe("protected routes and bans", () => {
 
         expect(res.status).toBe(403);
         expect(res.body.isBanned).toBe(true);
+    });
+});
+
+describe("the refresh cookie in production", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("is sent over HTTPS only, and never with requests from other sites", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+        await createUser({ email: "mo@example.com" });
+
+        const res = await request(app).post("/api/auth/login").send({ email: "mo@example.com", password: TEST_PASSWORD });
+
+        const cookie = refreshCookie(res)!;
+        expect(cookie).toMatch(/HttpOnly/i);
+        expect(cookie).toMatch(/Secure/i);
+        expect(cookie).toMatch(/SameSite=Strict/i);
+    });
+
+    it("is cleared on logout with the same flags", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+
+        const res = await request(app).post("/api/auth/logout").set("Cookie", "refreshToken=anything");
+
+        const cookie = refreshCookie(res)!;
+        expect(cookie).toMatch(/Expires=Thu, 01 Jan 1970/);
+        expect(cookie).toMatch(/Secure/i);
+        expect(cookie).toMatch(/SameSite=Strict/i);
     });
 });

@@ -3,6 +3,7 @@ import { stripe } from "./stripe.client";
 import Subscription from "./subscription.model";
 import User from "@modules/users/user.model";
 import { HttpError } from "@shared/errors/HttpError";
+import { clientUrl } from "@shared/utils/client-url";
 import { getCurrentSubscription, LIVE_STATUSES, PLAN_PRICES } from "./plans";
 
 
@@ -21,7 +22,7 @@ export const getOrCreateStripeCustomer = async (userId: string) => {
   const user = await User.findById(userId);
 
   if (!user) {
-    throw new Error("User not found");
+    throw new HttpError(404, "User not found");
   }
 
   if (user.stripeCustomerId) {
@@ -46,15 +47,14 @@ export const getOrCreateStripeCustomer = async (userId: string) => {
 
 
 /**
- * When the current billing period ends (the renewal date). Since API version
- * 2025-03-31 Stripe keeps the period on each subscription item rather than on
- * the subscription itself; `ended_at` is null while a subscription is active.
+ * The current billing period's start or end (the end is the renewal date). Since API version
+ * 2025-03-31 Stripe keeps the period on each subscription item rather than on the subscription
+ * itself; older versions had it on the subscription.
  */
-const periodEnd = (subscription: any): Date | undefined => {
-  const end =
-    subscription.items?.data?.[0]?.current_period_end ??
-    subscription.current_period_end;
-  return typeof end === "number" ? new Date(end * 1000) : undefined;
+const periodDate = (subscription: any, edge: "start" | "end"): Date | undefined => {
+  const field = `current_period_${edge}`;
+  const value = subscription.items?.data?.[0]?.[field] ?? subscription[field];
+  return typeof value === "number" ? new Date(value * 1000) : undefined;
 };
 
 
@@ -62,8 +62,9 @@ const periodEnd = (subscription: any): Date | undefined => {
 const subscriptionFields = (subscription: any) => ({
   stripePriceId: subscription.items?.data?.[0]?.price?.id,
   status: subscription.status,
-  currentPeriodStart: new Date(subscription.start_date * 1000),
-  currentPeriodEnd: periodEnd(subscription),
+  // start_date is when the subscription first began, not this period: only a fallback.
+  currentPeriodStart: periodDate(subscription, "start") ?? new Date(subscription.start_date * 1000),
+  currentPeriodEnd: periodDate(subscription, "end"),
   // Current API versions record "cancel at end of period" (e.g. from the portal) as a
   // `cancel_at` date and leave `cancel_at_period_end` false; either means the plan is ending.
   cancelAtPeriodEnd: !!subscription.cancel_at_period_end || subscription.cancel_at != null,
@@ -186,8 +187,8 @@ export const createCheckoutSession = async (userId: string, priceId: string) => 
       },
     },
 
-    success_url: `${process.env.CLIENT_DOMAIN}/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.CLIENT_DOMAIN}/cancel`,
+    success_url: clientUrl("/success?session_id={CHECKOUT_SESSION_ID}"),
+    cancel_url: clientUrl("/cancel"),
   });
 
   return session.url;
@@ -201,7 +202,7 @@ export const createCheckoutSession = async (userId: string, priceId: string) => 
  */
 export const createPortalSession = async (userId: string, options: { plan?: unknown; return?: unknown }) => {
   const customerId = await getOrCreateStripeCustomer(userId);
-  const returnUrl = `${process.env.CLIENT_DOMAIN}${PORTAL_RETURNS[String(options.return)] ?? "/"}`;
+  const returnUrl = clientUrl(PORTAL_RETURNS[String(options.return)] ?? "/");
   const plan = String(options.plan ?? "").toUpperCase();
 
   let flow_data: Stripe.BillingPortal.SessionCreateParams.FlowData | undefined;

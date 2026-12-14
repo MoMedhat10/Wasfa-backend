@@ -22,6 +22,28 @@ export default defineConfig({
         // Every test starts with fresh mocks: call history cleared, vi.spyOn spies restored.
         clearMocks: true,
         restoreMocks: true,
+        // `npm run test:coverage`: which lines and branches of src/ the tests run.
+        coverage: {
+            provider: "v8",
+            include: ["src/**/*.ts"],
+            exclude: [
+                "src/index.ts",      // starts the server and connects to the real database
+                "src/config/**",     // env check and DB connection, both for the real server
+                "src/scripts/**",    // the seed script, run by hand
+                "src/**/*.types.ts", // type declarations only
+                "src/shared/types/**",
+            ],
+            reporter: ["text-summary", "text", "html"],
+            reportsDirectory: "coverage",
+            // A floor a little under today's numbers (99.6% lines, 95% branches): CI fails if a
+            // change drops coverage noticeably, without failing on a line or two.
+            thresholds: {
+                statements: 97,
+                lines: 97,
+                functions: 97,
+                branches: 92,
+            },
+        },
         // Dummy values: enough for src/app.ts to load without a .env file or any real service.
         // Nothing here reaches MongoDB, Stripe, Brevo or Cloudinary.
         env: {

@@ -3,11 +3,16 @@ import * as authService from "./auth.service";
 import { LoginInput, RegisterInput } from "./auth.validation";
 
 
-const refreshCookieOptions: CookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-    path: "/",
+/** Read per request (not once at startup), so the production flags can be tested. */
+const refreshCookieOptions = (): CookieOptions => {
+    const isProduction = process.env.NODE_ENV === "production";
+    return {
+        httpOnly: true,
+        // HTTPS only, and never sent with requests from other sites.
+        secure: isProduction,
+        sameSite: isProduction ? "strict" : "lax",
+        path: "/",
+    };
 };
 const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; 
 
@@ -36,7 +41,7 @@ export const loginUser = async (req: Request<{}, {}, LoginInput>, res: Response)
     const { user, accessToken, refreshToken } = await authService.login(req.body);
 
     res.cookie("refreshToken", refreshToken, {
-        ...refreshCookieOptions,
+        ...refreshCookieOptions(),
         maxAge: REFRESH_COOKIE_MAX_AGE,
     })
 
@@ -88,7 +93,7 @@ export const logoutUser = async (req: Request, res: Response) => {
         return
     }
 
-    res.clearCookie("refreshToken", refreshCookieOptions);
+    res.clearCookie("refreshToken", refreshCookieOptions());
 
     res.status(200).json({ message: "Logged out successfully" });
 }

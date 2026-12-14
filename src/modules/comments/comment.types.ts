@@ -1,9 +1,7 @@
-import { sortByType, sortType } from "@shared/types/query";
-
-
+/** Query string of GET /api/comments (the admin reviews table). Text from the URL: checked by listComments. */
 export interface CommentFilter {
-    sortBy?: sortByType | "newest" | "oldest" | "high-rated" | "low-rated";
-    sort?: sortType;
-    page?: string;
-    limit?: string;
+    /** "newest" (default), "oldest", "high-rated" or "low-rated". */
+    sortBy?: unknown;
+    /** Sent by the admin page; the sortBy names already say the direction. */
+    sort?: unknown;
 }

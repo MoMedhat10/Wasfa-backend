@@ -6,12 +6,12 @@ import Subscription from "@modules/billing/subscription.model";
 
 /** Totals for the admin dashboard. */
 export const getDashboardCounts = async () => {
-    const usersCount = await User.countDocuments();
-    const recipesCount = await Recipe.countDocuments();
-    const commentsCount = await Comment.countDocuments();
-    const subscriptionsCount = await Subscription.countDocuments({
-        status: "active",
-    });
+    const [usersCount, recipesCount, commentsCount, subscriptionsCount] = await Promise.all([
+        User.countDocuments(),
+        Recipe.countDocuments(),
+        Comment.countDocuments(),
+        Subscription.countDocuments({ status: "active" }),
+    ]);
 
     return {
         usersCount,

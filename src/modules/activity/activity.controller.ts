@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { listRecentActivities } from "./activity.service";
+import { pagination } from "@shared/utils/query";
 
 /**
  * @desc    Get recent activities (Admin only)
@@ -7,8 +8,7 @@ import { listRecentActivities } from "./activity.service";
  * @access  private (Admin only)
  */
 export const getRecentActivities = async (req: Request, res: Response) => {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 5;
+    const { page, limit } = pagination(req.query, { defaultLimit: 5, maxLimit: 50 });
 
     const result = await listRecentActivities(page, limit);
 

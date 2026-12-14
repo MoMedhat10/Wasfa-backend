@@ -12,7 +12,7 @@ import { CommentCreateInput, CommentUpdateInput } from "./comment.validation";
  * @access  private (logged in users)
  */
 export const createComment = async (req: Request<{}, {}, CommentCreateInput>, res: Response) => {
-    const result = await commentService.createComment(req.body);
+    const result = await commentService.createComment(req.body, req.user);
     res.status(201).json(result);
 }
 
