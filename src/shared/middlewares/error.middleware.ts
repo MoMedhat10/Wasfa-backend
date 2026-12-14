@@ -22,7 +22,14 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
         res.status(err.status).json({ message: err.message, ...err.body });
         return;
     }
-    const statusCode = res.statusCode >= 400 ? res.statusCode : 500;
+    // Errors from Express's own parsers carry the client-error status they stand for
+    // (malformed JSON → 400, body too large → 413); those are the client's mistake, not a crash.
+    const clientStatus = (err as { status?: unknown }).status;
+    const statusCode = res.statusCode >= 400
+        ? res.statusCode
+        : typeof clientStatus === "number" && clientStatus >= 400 && clientStatus < 500
+            ? clientStatus
+            : 500;
     if (statusCode >= 500) {
         res.err = err;
     }

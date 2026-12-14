@@ -45,7 +45,7 @@ export const adminRoute = (req: Request , res: Response , next: NextFunction) =>
      protectedRoute(req , res , () => {
 
         if (!req.user || !req.user.isAdmin) {
-            return res.status(403).json({ message: " admins only, Access denied" });
+            return res.status(403).json({ message: "admins only, Access denied" });
         }
         return next();
      

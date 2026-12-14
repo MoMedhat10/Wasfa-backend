@@ -1,0 +1,17 @@
+{
+  // Editor-only config: lets VS Code resolve @modules/... inside tests/.
+  // The build (../tsconfig.json, rootDir src) never sees these files.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "baseUrl": "../src",
+    "noEmit": true,
+    // Vitest bundles the tests, so resolve modules the way a bundler does.
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noUnusedLocals": false,
+    // Don't type-check libraries' own .d.ts files (mongodb-memory-server ships one with a missing dep).
+    "skipLibCheck": true
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts"]
+}
