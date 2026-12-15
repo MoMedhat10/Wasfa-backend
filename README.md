@@ -122,6 +122,7 @@ src/
 │   ├── comments/     # /api/comments
 │   ├── billing/      # /api/payments, /api/webhooks/stripe: Stripe checkout, portal, plan rules
 │   ├── usage/        # Daily search limits (per-day usage documents, guest cookie), no routes
+│   ├── seo/          # /api/share/recipe/:id, /api/sitemap.xml, /api/robots.txt: link previews and crawl files
 │   ├── activity/     # /api/activities: activity log (logActivity)
 │   └── stats/        # /api/stats: admin dashboard counts
 └── scripts/          # Seed script
@@ -149,6 +150,8 @@ Modules may import another module's model or service file, never its controllers
 | `/api/password` | Reset & Forgot Password |
 | `/api/recipes` | Recipe CRUD & Interactions |
 | `/api/recipes/match?have=a,b` | Ingredient search; counts against the daily limit, returns `{ recipes, quota }`, 429 `{ code: "SEARCH_LIMIT", quota }` once used up |
+| `/api/share/recipe/:id` | Link-preview HTML (Open Graph / Twitter tags) for bots that don't run JavaScript; Vercel sends only those bots here |
+| `/api/sitemap.xml`, `/api/robots.txt` | Served at the site root through Vercel rewrites; URLs are built from the first `CLIENT_DOMAIN` origin |
 | `/api/recipes/match/quota` | Today's search usage `{ quota: { plan, limit, used, remaining, resetAt } }`; counts nothing |
 | `/api/profile` | User Profile Management |
 | `/api/comments` | Recipe Comments |
