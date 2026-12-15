@@ -1,4 +1,4 @@
-import { createRecipe, deleteRecipe, getIngredientNames, getMatches, getRecipe, getRecipes, getRecipesCount, toggleFavoriteRecipe, updateRecipe, updateRecipeImage } from "./recipe.controller";
+import { createRecipe, deleteRecipe, getIngredientNames, getMatches, getRecipe, getSearchQuota, getRecipes, getRecipesCount, toggleFavoriteRecipe, updateRecipe, updateRecipeImage } from "./recipe.controller";
 import express from "express";
 import photoUpload, { requireUpload } from "@shared/middlewares/upload.middleware";
 import { validateBody } from "@shared/middlewares/validate.middleware";
@@ -17,6 +17,7 @@ router.route("/")
 
 // Before "/:id", so these names aren't read as a recipe id.
 router.get("/match", optionalUser, getMatches)
+router.get("/match/quota", optionalUser, getSearchQuota)
 router.get("/ingredients", getIngredientNames)
 router.get("/count", adminRoute , getRecipesCount)
 

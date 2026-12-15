@@ -176,6 +176,12 @@ describe("routes next to /:id", () => {
         expect(res.body.recipes.map((r: { name: string }) => r.name)).toEqual(["Omelette"]);
     });
 
+    it("GET /api/recipes/match tells the caller how many searches are left today", async () => {
+        const res = await request(app).get("/api/recipes/match?have=egg");
+
+        expect(res.body.quota).toMatchObject({ plan: "GUEST", limit: 3, used: 1, remaining: 2 });
+    });
+
     it("GET /api/recipes/ingredients lists the ingredient suggestions", async () => {
         const res = await request(app).get("/api/recipes/ingredients");
 
@@ -339,5 +345,109 @@ describe("PUT /api/recipes/favorite/:id", () => {
         const recipe = await createRecipe();
 
         expect((await request(app).put(`/api/recipes/favorite/${recipe._id}`)).status).toBe(401);
+    });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("daily search limits on /api/recipes/match", () => {
+    /** Supertest keeps no cookies, so a guest "browser" is a cookie passed back by hand. */
+    const guestSearch = (have: string, cookie?: string, ip = "203.0.113.7") => {
+        const req = request(app).get(`/api/recipes/match?have=${have}`).set("X-Forwarded-For", ip);
+        return cookie ? req.set("Cookie", cookie) : req;
+    };
+    const cookieOf = (res: request.Response) =>
+        ([] as string[]).concat(res.headers["set-cookie"] ?? []).find(c => c.startsWith("wasfa_gid="))!.split(";")[0];
+
+    it("gives a guest 3 different searches a day, then 429 with the quota", async () => {
+        const first = await guestSearch("egg");
+        const cookie = cookieOf(first);
+        await guestSearch("rice", cookie);
+        await guestSearch("onion", cookie);
+
+        const res = await guestSearch("tomato", cookie);
+
+        expect(res.status).toBe(429);
+        expect(res.body).toMatchObject({ code: "SEARCH_LIMIT", quota: { plan: "GUEST", limit: 3, remaining: 0 } });
+    });
+
+    it("sets the guest cookie once and keeps it", async () => {
+        const first = await guestSearch("egg");
+        const cookie = cookieOf(first);
+
+        expect(first.headers["set-cookie"]?.[0]).toMatch(/HttpOnly/);
+        expect((await guestSearch("rice", cookie)).headers["set-cookie"]).toBeUndefined();
+    });
+
+    it("replaces a guest cookie that isn't a real id", async () => {
+        const res = await guestSearch("egg", "wasfa_gid=forged");
+
+        expect(cookieOf(res)).not.toBe("wasfa_gid=forged");
+    });
+
+    it("counts a guest by IP, so a fresh cookie doesn't reset the limit", async () => {
+        for (const have of ["egg", "rice", "onion"]) await guestSearch(have);
+
+        expect((await guestSearch("tomato")).status).toBe(429);
+        expect((await guestSearch("tomato", undefined, "198.51.100.9")).status).toBe(200);
+    });
+
+    it("doesn't count repeating today's search, or an empty list", async () => {
+        const cookie = cookieOf(await guestSearch("egg,rice"));
+        await guestSearch("rice,egg", cookie);
+        const empty = await guestSearch("", cookie);
+
+        expect(empty.body).toEqual({ recipes: [] });
+        expect((await guestSearch("onion", cookie)).body.quota).toMatchObject({ used: 2, remaining: 1 });
+    });
+
+    it.each([
+        [undefined, 10],
+        ["BASIC", 30],
+        ["PRO", 60],
+    ] as const)("gives a %s user %i searches a day", async (plan, limit) => {
+        const user = await createUser(plan ? { plan } : {});
+
+        const res = await request(app).get("/api/recipes/match?have=egg").set(authHeader(user));
+
+        expect(res.body.quota).toMatchObject({ plan: plan ?? "FREE", limit, used: 1 });
+    });
+
+    it("refuses a FREE user's 11th search", async () => {
+        const user = await createUser();
+        for (let i = 0; i < 10; i++) {
+            expect((await request(app).get(`/api/recipes/match?have=item${i}`).set(authHeader(user))).status).toBe(200);
+        }
+
+        const res = await request(app).get("/api/recipes/match?have=one-more").set(authHeader(user));
+
+        expect(res.status).toBe(429);
+        expect(res.body.quota).toMatchObject({ plan: "FREE", limit: 10 });
+    });
+
+    it("never limits an admin", async () => {
+        const admin = await createUser({ isAdmin: true });
+
+        const res = await request(app).get("/api/recipes/match?have=egg").set(authHeader(admin));
+
+        expect(res.body.quota).toMatchObject({ plan: "ADMIN", limit: null });
+    });
+
+    it("GET /api/recipes/match/quota reports usage without counting", async () => {
+        const user = await createUser({ plan: "PRO" });
+        await request(app).get("/api/recipes/match?have=egg").set(authHeader(user));
+
+        const quota = () => request(app).get("/api/recipes/match/quota").set(authHeader(user));
+        await quota();
+        const res = await quota();
+
+        expect(res.status).toBe(200);
+        expect(res.body.quota).toMatchObject({ plan: "PRO", limit: 60, used: 1, remaining: 59 });
+    });
+
+    it("GET /api/recipes/match/quota works for a guest", async () => {
+        const res = await request(app).get("/api/recipes/match/quota");
+
+        expect(res.body.quota).toMatchObject({ plan: "GUEST", limit: 3, used: 0, remaining: 3 });
     });
 });

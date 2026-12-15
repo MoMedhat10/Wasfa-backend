@@ -6,6 +6,11 @@ import { HttpError } from "@shared/errors/HttpError";
 
 export type Plan = "FREE" | "BASIC" | "PRO";
 
+export type Searcher = Plan | "GUEST";
+
+/** Ingredient searches allowed per day (Cairo time); admins have no limit. */
+export const SEARCH_LIMITS: Record<Searcher, number> = { GUEST: 3, FREE: 10, BASIC: 30, PRO: 60 };
+
 /** Subscription states that still hold a plan; a new checkout would create a second subscription. */
 export const LIVE_STATUSES = ["active", "trialing", "past_due"];
 

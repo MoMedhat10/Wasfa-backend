@@ -2,7 +2,6 @@ import { Schema, model, Types, Document } from "mongoose";
 
 
 
-// write subscription interface for the model 
 interface Subscription extends Document {
     user: Types.ObjectId;
     stripeSubscriptionId: string;

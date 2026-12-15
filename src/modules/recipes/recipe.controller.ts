@@ -1,7 +1,10 @@
 import { Request, Response } from "express"
 import * as recipeService from "./recipe.service";
 import { findMatches, getIngredientSuggestions } from "./recipe-matching.service";
+import { sanitizeTerms } from "./ingredients";
 import { RecipeFilter } from "./recipe.types";
+import { consumeSearch, getQuota, resolveAllowance } from "@modules/usage/searchQuota.service";
+import { searcherFrom } from "@modules/usage/searcher";
 import { RecipeCreateInput, RecipeUpdateInput } from "./recipe.validation";
 
 
@@ -33,13 +36,34 @@ export const getRecipes = async (req: Request<{}, {}, {}, RecipeFilter>, res: Re
 
 
 /**
- * @desc    recipes that use at least one ingredient the cook has, with what they have and what they'd still need
+ * @desc    recipes that use at least one ingredient the cook has, with what they have and what they'd still need;
+ *          each new ingredient set counts against the caller's daily search limit (429 once it is used up)
  * @route   /api/recipes/match?have=rice,onion
  * @method  GET
  * @access  public (premium recipes the caller can't open come back locked, with counts but no ingredient names)
  */
 export const getMatches = async (req: Request<{}, {}, {}, { have?: string | string[] }>, res: Response) => {
-    res.status(200).json({ recipes: await findMatches(req.query.have, req.user) });
+    const terms = sanitizeTerms(req.query.have);
+    if (!terms.length) {
+        res.status(200).json({ recipes: [] });
+        return;
+    }
+    const allowance = await resolveAllowance(searcherFrom(req, res));
+    const quota = await consumeSearch(allowance, terms);
+    res.status(200).json({ recipes: await findMatches(terms, req.user), quota });
+}
+
+
+
+/**
+ * @desc    how many ingredient searches the caller has left today (counts nothing)
+ * @route   /api/recipes/match/quota
+ * @method  GET
+ * @access  public
+ */
+export const getSearchQuota = async (req: Request, res: Response) => {
+    const allowance = await resolveAllowance(searcherFrom(req, res));
+    res.status(200).json({ quota: await getQuota(allowance) });
 }
 
 

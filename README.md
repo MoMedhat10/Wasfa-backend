@@ -18,6 +18,7 @@ Wasfa (وصفة) is a robust, feature-rich backend API for a modern recipe manag
     -   Full CRUD operations for recipes.
     -   Image uploads integrated with **Cloudinary**.
     -   Advanced filtering and search capabilities.
+    -   **Daily ingredient-search limits**: guests 3, Free 10, Basic 30, Pro 60, admins unlimited. Each distinct ingredient set counts once per day; the count resets at midnight Cairo time. Guests are counted by a `wasfa_gid` cookie **and** by IP.
 -   **💬 Social Interactions**:
     -   Commenting system for recipes.
     -   User activity tracking (likes, saves, etc.).
@@ -120,6 +121,7 @@ src/
 │   ├── recipes/      # /api/recipes: CRUD, favourites, ingredient matching
 │   ├── comments/     # /api/comments
 │   ├── billing/      # /api/payments, /api/webhooks/stripe: Stripe checkout, portal, plan rules
+│   ├── usage/        # Daily search limits (per-day usage documents, guest cookie), no routes
 │   ├── activity/     # /api/activities: activity log (logActivity)
 │   └── stats/        # /api/stats: admin dashboard counts
 └── scripts/          # Seed script
@@ -146,6 +148,8 @@ Modules may import another module's model or service file, never its controllers
 | `/api/auth` | Login, Register, Logout |
 | `/api/password` | Reset & Forgot Password |
 | `/api/recipes` | Recipe CRUD & Interactions |
+| `/api/recipes/match?have=a,b` | Ingredient search; counts against the daily limit, returns `{ recipes, quota }`, 429 `{ code: "SEARCH_LIMIT", quota }` once used up |
+| `/api/recipes/match/quota` | Today's search usage `{ quota: { plan, limit, used, remaining, resetAt } }`; counts nothing |
 | `/api/profile` | User Profile Management |
 | `/api/comments` | Recipe Comments |
 | `/api/payments` | Stripe Subscriptions |
