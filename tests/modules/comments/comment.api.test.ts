@@ -123,6 +123,29 @@ describe("PUT /api/comments/:id", () => {
         expect(res.body.body).toBe("New");
     });
 
+    it("lets the author change the rating, which moves the recipe's average", async () => {
+        const user = await createUser();
+        const recipe = await createRecipe();
+        const comment = await createComment({ user, recipe, body: "Old", rating: 2 });
+        await createComment({ recipe, rating: 4 });
+
+        const res = await request(app).put(`/api/comments/${comment._id}`).set(authHeader(user)).send({ rating: 5 });
+
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ body: "Old", rating: 5 });
+        const page = await request(app).get(`/api/recipes/${recipe._id}`);
+        expect(page.body.comments.map((c: { rating: number }) => c.rating).sort()).toEqual([4, 5]);
+    });
+
+    it("answers 400 for a rating out of range", async () => {
+        const user = await createUser();
+        const comment = await createComment({ user });
+
+        const res = await request(app).put(`/api/comments/${comment._id}`).set(authHeader(user)).send({ rating: 6 });
+
+        expect(res.status).toBe(400);
+    });
+
     it("answers 403 for someone else's comment", async () => {
         const stranger = await createUser();
         const comment = await createComment({ body: "Old" });

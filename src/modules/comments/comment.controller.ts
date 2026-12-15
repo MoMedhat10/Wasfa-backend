@@ -51,6 +51,6 @@ export const deleteComment = async (req: Request<{ id: string }>, res: Response)
  * @access  private (logged in users)
  */
 export const updateComment = async (req: Request<{ id: string }, {}, CommentUpdateInput>, res: Response) => {
-    const result = await commentService.updateComment(req.params.id, req.body.body, req.user);
+    const result = await commentService.updateComment(req.params.id, req.body, req.user);
     res.status(200).json(result);
 }

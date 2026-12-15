@@ -232,7 +232,7 @@ describe("updateComment", () => {
         const user = await createUser();
         const comment = await createComment({ user, body: "Old", rating: 4 });
 
-        const updated = await comments.updateComment(comment._id.toString(), "New", asRequester(user));
+        const updated = await comments.updateComment(comment._id.toString(), { body: "New" }, asRequester(user));
 
         expect(updated).toMatchObject({ body: "New", rating: 4 });
     });
@@ -241,18 +241,47 @@ describe("updateComment", () => {
         const user = await createUser({ username: "mona" });
         const comment = await createComment({ user });
 
-        await comments.updateComment(comment._id.toString(), "New", asRequester(user));
+        await comments.updateComment(comment._id.toString(), { body: "New" }, asRequester(user));
 
         const activity = await Activity.findOne({ action: "UPDATED_COMMENT" });
         expect(activity?.user.toString()).toBe(user._id.toString());
         expect(activity?.details?.message).toBe("User mona updated their comment");
     });
 
+    it("lets the author change only the rating, and keeps the text", async () => {
+        const user = await createUser();
+        const comment = await createComment({ user, body: "Old", rating: 2 });
+
+        const updated = await comments.updateComment(comment._id.toString(), { rating: 5 }, asRequester(user));
+
+        expect(updated).toMatchObject({ body: "Old", rating: 5 });
+    });
+
+    it("logs a changed rating", async () => {
+        const user = await createUser({ username: "mona" });
+        const comment = await createComment({ user, rating: 2 });
+
+        await comments.updateComment(comment._id.toString(), { body: "Better second time", rating: 4 }, asRequester(user));
+
+        const activity = await Activity.findOne({ action: "UPDATED_COMMENT" });
+        expect(activity?.details?.message).toBe("User mona updated their comment and changed their rating to 4★");
+    });
+
+    it("refuses a stranger's new rating with 403", async () => {
+        const stranger = await createUser();
+        const comment = await createComment({ rating: 5 });
+
+        const error = await errorFrom(() => comments.updateComment(comment._id.toString(), { rating: 1 }, asRequester(stranger)));
+
+        expect(error.status).toBe(403);
+        expect((await Comment.findById(comment._id))?.rating).toBe(5);
+    });
+
     it("refuses anyone else with 403", async () => {
         const stranger = await createUser();
         const comment = await createComment({ body: "Original" });
 
-        const error = await errorFrom(() => comments.updateComment(comment._id.toString(), "Hacked", asRequester(stranger)));
+        const error = await errorFrom(() => comments.updateComment(comment._id.toString(), { body: "Hacked" }, asRequester(stranger)));
 
         expect(error.status).toBe(403);
         expect((await Comment.findById(comment._id))?.body).toBe("Original");
@@ -262,7 +291,7 @@ describe("updateComment", () => {
         const admin = await createUser({ isAdmin: true });
         const comment = await createComment({ body: "Original" });
 
-        const error = await errorFrom(() => comments.updateComment(comment._id.toString(), "Edited", asRequester(admin)));
+        const error = await errorFrom(() => comments.updateComment(comment._id.toString(), { body: "Edited" }, asRequester(admin)));
 
         expect(error.status).toBe(403);
     });
@@ -270,6 +299,6 @@ describe("updateComment", () => {
     it("gives 404 for a comment that doesn't exist", async () => {
         const user = await createUser();
 
-        expect((await errorFrom(() => comments.updateComment(unknownId(), "New", asRequester(user)))).status).toBe(404);
+        expect((await errorFrom(() => comments.updateComment(unknownId(), { body: "New" }, asRequester(user)))).status).toBe(404);
     });
 });

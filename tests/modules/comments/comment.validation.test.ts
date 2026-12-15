@@ -64,15 +64,28 @@ describe("commentUpdateSchema", () => {
         expect(commentUpdateSchema.parse({ body: "  Even better  " })).toEqual({ body: "Even better" });
     });
 
-    it("requires the body: it's the only thing an edit can change", () => {
-        expect(commentUpdateSchema.safeParse({}).success).toBe(false);
+    it("refuses an edit that changes nothing", () => {
+        expect(messages(commentUpdateSchema.safeParse({}))).toEqual(["Change the text or the rating"]);
+    });
+
+    it("accepts a new rating alone, or with new text", () => {
+        expect(commentUpdateSchema.parse({ rating: 3 })).toEqual({ rating: 3 });
+        expect(commentUpdateSchema.parse({ body: "Edited", rating: 4 })).toEqual({ body: "Edited", rating: 4 });
+    });
+
+    test.each([
+        [0, "Rating must be at least 1"],
+        [6, "Rating must be at most 5"],
+        [3.5, "Rating must be a whole number"],
+    ])("rejects a rating of %s in an edit", (rating, message) => {
+        expect(messages(commentUpdateSchema.safeParse({ rating }))).toEqual([message]);
     });
 
     it("checks the trimmed length", () => {
         expect(commentUpdateSchema.safeParse({ body: " a " }).success).toBe(false);
     });
 
-    it("ignores a rating or author in an edit", () => {
-        expect(commentUpdateSchema.parse({ body: "Edited", rating: 1, userId: RECIPE_ID })).toEqual({ body: "Edited" });
+    it("ignores an author in an edit", () => {
+        expect(commentUpdateSchema.parse({ body: "Edited", userId: RECIPE_ID })).toEqual({ body: "Edited" });
     });
 });
