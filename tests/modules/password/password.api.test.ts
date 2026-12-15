@@ -92,7 +92,7 @@ describe("POST /api/password/reset-password/:userId/:token", () => {
 
         expect(res.status).toBe(400);
         expect(res.body.message).toBe("Validation failed");
-        expect(await bcrypt.compare(TEST_PASSWORD, (await User.findById(user._id))!.password)).toBe(true);
+        expect(await bcrypt.compare(TEST_PASSWORD, (await User.findById(user._id))!.password!)).toBe(true);
     });
 
     it("answers 400 when the link was already used", async () => {

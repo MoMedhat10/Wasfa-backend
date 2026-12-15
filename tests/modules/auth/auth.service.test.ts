@@ -47,7 +47,7 @@ describe("register", () => {
 
         const user = await User.findOne({ email: "mo@example.com" });
         expect(user?.password).not.toBe("Passw0rd!");
-        expect(await bcrypt.compare("Passw0rd!", user!.password)).toBe(true);
+        expect(await bcrypt.compare("Passw0rd!", user!.password!)).toBe(true);
     });
 
     it("emails a verify link carrying a fresh token", async () => {
@@ -217,6 +217,24 @@ describe("refreshAccessToken", () => {
 
         expect(error.status).toBe(401);
         expect(error.message).toBe("User not found");
+    });
+
+    it("answers 401 once the user's tokenVersion moved on (password changed since)", async () => {
+        const user = await createUser();
+        const refreshToken = generateRefreshToken({ _id: user._id.toString(), isAdmin: false }, 0);
+        await User.findByIdAndUpdate(user._id, { tokenVersion: 1 });
+
+        const error = await errorFrom(() => auth.refreshAccessToken(refreshToken));
+
+        expect(error.status).toBe(401);
+        expect(error.message).toBe("Invalid refresh token");
+    });
+
+    it("accepts a refresh token from before token versions (no tv) while the version is 0", async () => {
+        const user = await createUser();
+        const legacy = jwt.sign({ _id: user._id.toString(), isAdmin: false }, "test-secret", { expiresIn: "30d" });
+
+        expect(await auth.refreshAccessToken(legacy)).toEqual(expect.any(String));
     });
 
     it("refuses a user who was banned after logging in", async () => {

@@ -3,7 +3,7 @@
  * One valid base body, ONE change per test, so each test checks exactly one rule.
  */
 import { describe, it, expect, test } from "vitest";
-import { registerSchema, loginSchema } from "@modules/auth/auth.validation";
+import { registerSchema, loginSchema, googleLoginSchema } from "@modules/auth/auth.validation";
 
 const validRegister = {
     username: "mo_medhat",
@@ -128,5 +128,15 @@ describe("loginSchema", () => {
 
     it("rejects a password shorter than 8 characters", () => {
         expect(loginSchema.safeParse({ email: "mo@example.com", password: "short" }).success).toBe(false);
+    });
+});
+
+describe("googleLoginSchema", () => {
+    it("accepts a credential", () => {
+        expect(googleLoginSchema.safeParse({ credential: "eyJhbGciOi.payload.sig" }).success).toBe(true);
+    });
+
+    it.each([{}, { credential: "" }, { credential: "x".repeat(4097) }, { credential: 42 }])("rejects %j", (body) => {
+        expect(googleLoginSchema.safeParse(body).success).toBe(false);
     });
 });

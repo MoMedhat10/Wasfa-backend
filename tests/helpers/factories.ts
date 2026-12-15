@@ -29,8 +29,9 @@ const next = () => ++counter;
 export interface UserOverrides {
     username?: string;
     email?: string;
-    /** Plain text; stored hashed, like the real register flow does. */
-    password?: string;
+    /** Plain text; stored hashed, like the real register flow does. null: a Google-only account. */
+    password?: string | null;
+    googleId?: string;
     isVerified?: boolean;
     isAdmin?: boolean;
     isBanned?: boolean;
@@ -47,7 +48,7 @@ export async function createUser(overrides: UserOverrides = {}) {
         username: `user_${n}`,
         email: `user${n}@example.com`,
         // 4 bcrypt rounds instead of 10: same behaviour, much faster tests.
-        password: await bcrypt.hash(password, 4),
+        password: password === null ? null : await bcrypt.hash(password, 4),
         isVerified: true,
         ...fields,
     });

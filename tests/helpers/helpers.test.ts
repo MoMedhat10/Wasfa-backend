@@ -47,7 +47,7 @@ describe("factories", () => {
     it("createUser stores a hashed password that matches TEST_PASSWORD", async () => {
         const user = await createUser();
         expect(user.password).not.toBe(TEST_PASSWORD);
-        expect(await bcrypt.compare(TEST_PASSWORD, user.password)).toBe(true);
+        expect(await bcrypt.compare(TEST_PASSWORD, user.password!)).toBe(true);
         expect(user.isVerified).toBe(true);
         expect(user.isAdmin).toBe(false);
     });

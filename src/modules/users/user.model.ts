@@ -5,7 +5,13 @@ import { Document, Schema, model } from "mongoose";
 interface IUser extends Document {
     username: string;
     email: string;
-    password: string;
+    /** Absent for accounts that only sign in with Google. */
+    password?: string | null;
+    /** Google's stable account id (the ID token's `sub`), set once the account signs in with Google. */
+    googleId?: string;
+    avatar: string | null;
+    /** Goes up when the credentials change; refresh tokens of an older version stop working. */
+    tokenVersion: number;
     isVerified: boolean,
     isAdmin: boolean,
     isBanned: boolean,
@@ -33,10 +39,20 @@ const userSchema = new Schema<IUser>({
     },
     password: {
         type: String,
-        required: true,
+        // Google-only accounts have no password.
+        required: function (this: IUser) { return !this.googleId; },
         trim: true,
         minlength: 8
     },
+    googleId: {
+        type: String,
+        unique: true,
+        // Sparse: only accounts that have a googleId are indexed. Never default it to null,
+        // because two nulls would collide in the unique index.
+        sparse: true,
+    },
+    avatar: { type: String, default: null },
+    tokenVersion: { type: Number, default: 0 },
 
     subscription: {
       type: Types.ObjectId,
@@ -56,6 +72,7 @@ const userSchema = new Schema<IUser>({
         // The hash never leaves the server, whichever query forgot to deselect it.
         transform: (_doc, ret: Record<string, unknown>) => {
             delete ret.password;
+            delete ret.googleId;
             return ret;
         },
     },

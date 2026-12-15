@@ -1,20 +1,25 @@
 import { CookieOptions, Request, Response } from "express"
 import * as authService from "./auth.service";
-import { LoginInput, RegisterInput } from "./auth.validation";
+import { GoogleLoginInput, LoginInput, RegisterInput } from "./auth.validation";
 
 
-/** Read per request (not once at startup), so the production flags can be tested. */
 const refreshCookieOptions = (): CookieOptions => {
     const isProduction = process.env.NODE_ENV === "production";
     return {
         httpOnly: true,
-        // HTTPS only, and never sent with requests from other sites.
         secure: isProduction,
         sameSite: isProduction ? "strict" : "lax",
         path: "/",
     };
 };
 const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; 
+
+const setRefreshCookie = (res: Response, refreshToken: string) => {
+    res.cookie("refreshToken", refreshToken, {
+        ...refreshCookieOptions(),
+        maxAge: REFRESH_COOKIE_MAX_AGE,
+    });
+};
 
 
 
@@ -40,16 +45,35 @@ export const registerUser = async (req: Request<{}, {}, RegisterInput>, res: Res
 export const loginUser = async (req: Request<{}, {}, LoginInput>, res: Response) => {
     const { user, accessToken, refreshToken } = await authService.login(req.body);
 
-    res.cookie("refreshToken", refreshToken, {
-        ...refreshCookieOptions(),
-        maxAge: REFRESH_COOKIE_MAX_AGE,
-    })
+    setRefreshCookie(res, refreshToken);
 
     res.status(200).json({
         message: `Welcome back ${user.username}!`,
         token: accessToken,
         isAdmin: user.isAdmin,
         isBanned: user.isBanned
+    })
+}
+
+
+
+/**
+ * @desc     Sign in or sign up with a Google ID token
+ * @route   /api/auth/google
+ * @method  POST
+ * @access  public
+ */
+export const googleLoginUser = async (req: Request<{}, {}, GoogleLoginInput>, res: Response) => {
+    const { user, accessToken, refreshToken, isNewUser } = await authService.googleLogin(req.body);
+
+    setRefreshCookie(res, refreshToken);
+
+    res.status(200).json({
+        message: isNewUser ? `Welcome to Wasfa ${user.username}!` : `Welcome back ${user.username}!`,
+        token: accessToken,
+        isAdmin: user.isAdmin,
+        isBanned: user.isBanned,
+        isNewUser,
     })
 }
 

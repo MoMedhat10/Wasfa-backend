@@ -164,6 +164,25 @@ describe("resetPassword", () => {
         await expect(login({ email: "mo@example.com", password: TEST_PASSWORD })).rejects.toThrow("Invalid email or password.");
     });
 
+    it("ends the account's other sessions: tokenVersion goes up", async () => {
+        const user = await createUser();
+        const { token } = await issueToken(user._id, "reset-password");
+
+        await password.resetPassword(user._id.toString(), token, { password: NEW_PASSWORD });
+
+        expect((await User.findById(user._id))!.tokenVersion).toBe(1);
+    });
+
+    it("lets a Google-only account add a password, keeping Google sign-in", async () => {
+        const user = await createUser({ email: "mo@gmail.com", googleId: "google-sub-123", password: null });
+        const { token } = await issueToken(user._id, "reset-password");
+
+        await password.resetPassword(user._id.toString(), token, { password: NEW_PASSWORD });
+
+        await expect(login({ email: "mo@gmail.com", password: NEW_PASSWORD })).resolves.toHaveProperty("accessToken");
+        expect((await User.findById(user._id))!.googleId).toBe("google-sub-123");
+    });
+
     it("stores the new password hashed", async () => {
         const user = await createUser();
         const { token } = await issueToken(user._id, "reset-password");
@@ -172,7 +191,7 @@ describe("resetPassword", () => {
 
         const saved = await User.findById(user._id);
         expect(saved!.password).not.toBe(NEW_PASSWORD);
-        expect(await bcrypt.compare(NEW_PASSWORD, saved!.password)).toBe(true);
+        expect(await bcrypt.compare(NEW_PASSWORD, saved!.password!)).toBe(true);
     });
 
     it("uses the link up, so it can't reset the password a second time", async () => {
@@ -210,7 +229,7 @@ describe("resetPassword", () => {
         await errorFrom(() => password.resetPassword(user._id.toString(), "f".repeat(64), { password: NEW_PASSWORD }));
 
         const saved = await User.findById(user._id);
-        expect(await bcrypt.compare(TEST_PASSWORD, saved!.password)).toBe(true);
+        expect(await bcrypt.compare(TEST_PASSWORD, saved!.password!)).toBe(true);
     });
 
     it("can't reset another user's password with your own link", async () => {
@@ -221,6 +240,6 @@ describe("resetPassword", () => {
         const error = await errorFrom(() => password.resetPassword(victim._id.toString(), token, { password: NEW_PASSWORD }));
 
         expect(error.status).toBe(400);
-        expect(await bcrypt.compare(TEST_PASSWORD, (await User.findById(victim._id))!.password)).toBe(true);
+        expect(await bcrypt.compare(TEST_PASSWORD, (await User.findById(victim._id))!.password!)).toBe(true);
     });
 });

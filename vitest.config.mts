@@ -57,6 +57,7 @@ export default defineConfig({
             STRIPE_PRO_PLAN_PRICE_ID: "price_test_pro",
             BREVO_API_KEY: "test-brevo-key",
             APP_EMAIL_ADDRESS: "noreply@wasfa.test",
+            GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com",
         },
     },
 });

@@ -9,10 +9,7 @@ import { findValidToken, issueToken } from "@modules/verification/verificationTo
 import { findUserFromLink } from "@modules/users/user.lookup";
 
 
-/**
- * Email a password reset link to the account with this address. An unknown address gets
- * the same quiet success, so the endpoint never reveals which emails have an account.
- */
+
 export const sendResetLink = async (data: EmailInput) => {
     const { email } = data;
 
@@ -73,6 +70,8 @@ export const resetPassword = async (userId: string, token: string, data: NewPass
     const hashedPassword = await bcrypt.hash(data.password, salt);
 
     user.password = hashedPassword;
+    // Every other session ends at its next refresh: whoever knew the old password is signed out.
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
     await verificationToken.deleteOne();
 

@@ -13,11 +13,16 @@
  * Defaults: sendEmail resolves; uploads resolve to a fake image. Override per test with
  * vi.mocked(sendEmail).mockRejectedValueOnce(new Error("Brevo down")).
  *
+ * GOOGLE — verifyGoogleIdToken is faked too: by default every credential is a verified Google
+ * account (googleProfile()). Pick the account per test with
+ * vi.mocked(verifyGoogleIdToken).mockResolvedValueOnce(googleProfile({ email: "x@gmail.com" })).
+ *
  * STRIPE — call mockStripe() inside the test (or a beforeEach); it spies on the methods
  * the billing code uses and returns the spies, so a test can set answers and check calls.
  */
 import { vi } from "vitest";
 import { stripe } from "@modules/billing/stripe.client";
+import type { GoogleProfile } from "@shared/integrations/google";
 
 vi.mock("@modules/email/email.client", () => ({
     sendEmail: vi.fn().mockResolvedValue(undefined),
@@ -30,6 +35,23 @@ vi.mock("@shared/integrations/cloudinary", () => ({
     })),
     cloudinaryRemoveImage: vi.fn().mockResolvedValue({ result: "ok" }),
     cloudinaryRemoveImages: vi.fn().mockResolvedValue({ deleted: {} }),
+}));
+
+/** A verified Google account as verifyGoogleIdToken returns it; override any field. */
+export function googleProfile(overrides: Partial<GoogleProfile> = {}): GoogleProfile {
+    return {
+        googleId: "google-sub-123",
+        email: "mo@gmail.com",
+        emailVerified: true,
+        isGoogleManagedEmail: true,
+        name: "Mo Medhat",
+        picture: "https://lh3.googleusercontent.com/a/mo.png",
+        ...overrides,
+    };
+}
+
+vi.mock("@shared/integrations/google", () => ({
+    verifyGoogleIdToken: vi.fn().mockImplementation(async () => googleProfile()),
 }));
 
 /**

@@ -13,6 +13,7 @@ export const logger = pino({
             "*.password",
             "*.token",
             "*.refreshToken",
+            "*.credential",
         ],
         censor: "[Redacted]",
     },
