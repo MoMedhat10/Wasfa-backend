@@ -20,6 +20,7 @@ import statsRoute from "@modules/stats/stats.routes"
 import usersRoute from "@modules/users/users.routes"
 import paymentsRoute from "@modules/billing/billing.routes"
 import seoRoute from "@modules/seo/seo.routes"
+import shoppingRoute from "@modules/shopping/shopping.routes"
 import { webhookHandler } from "@modules/billing/webhook.controller";
 
 
@@ -78,6 +79,7 @@ app.use("/api/activities", activityRoute)
 app.use("/api/stats", statsRoute)
 app.use("/api/users", usersRoute)
 app.use("/api/payments", paymentsRoute)
+app.use("/api/shopping-list", shoppingRoute)
 // Link previews, sitemap.xml and robots.txt (the frontend serves them at its own root through Vercel rewrites)
 app.use("/api", seoRoute)
 

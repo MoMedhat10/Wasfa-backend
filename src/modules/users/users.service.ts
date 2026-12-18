@@ -2,6 +2,7 @@ import User from "./user.model";
 import Comment from "@modules/comments/comment.model";
 import Subscription from "@modules/billing/subscription.model";
 import VerificationToken from "@modules/verification/verificationToken.model";
+import ShoppingList from "@modules/shopping/shoppingList.model";
 import { stripe } from "@modules/billing/stripe.client";
 import { LIVE_STATUSES } from "@modules/billing/plans";
 import { logActivity } from "@modules/activity/activity.service";
@@ -85,6 +86,7 @@ export const deleteUser = async (userId: string, requester: AuthUser | undefined
         Comment.deleteMany({ userId }),
         Subscription.deleteMany({ user: userId }),
         VerificationToken.deleteMany({ userId }),
+        ShoppingList.deleteMany({ user: userId }),
     ]);
     await User.findByIdAndDelete(userId);
 

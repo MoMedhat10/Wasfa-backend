@@ -14,7 +14,7 @@ export interface SharedRecipe {
 }
 
 const SITE = {
-    title: "Wasfa · Cook with what you have",
+    title: "Wasfa",
     description: "Tell Wasfa what's in your kitchen and get recipes you can cook tonight.",
 };
 
@@ -103,7 +103,7 @@ ${urls.join("\n")}
 
 
 /** Account, billing and admin pages are private or useless in search results. */
-const PRIVATE_PATHS = ["/admin", "/profile", "/favorites", "/success", "/cancel", "/upgrade", "/banned", "/users/", "/auth/"];
+const PRIVATE_PATHS = ["/admin", "/profile", "/favorites", "/success", "/cancel", "/upgrade", "/banned", "/users/", "/auth/", "/shopping-list"];
 
 export const robotsTxt = (): string =>
     ["User-agent: *", "Allow: /", ...PRIVATE_PATHS.map(p => `Disallow: ${p}`), "", `Sitemap: ${clientUrl("/sitemap.xml")}`, ""].join("\n");

@@ -9,6 +9,7 @@ import Comment from "@modules/comments/comment.model";
 import Subscription from "@modules/billing/subscription.model";
 import Activity from "@modules/activity/activity.model";
 import VerificationToken from "@modules/verification/verificationToken.model";
+import ShoppingList from "@modules/shopping/shoppingList.model";
 import { issueToken } from "@modules/verification/verificationToken.service";
 import * as users from "@modules/users/users.service";
 import { HttpError } from "@shared/errors/HttpError";
@@ -112,6 +113,19 @@ describe("deleteUser", () => {
 
         expect(await Comment.countDocuments({ userId: user._id })).toBe(0);
         expect(await Comment.countDocuments({ userId: other._id })).toBe(1);
+    });
+
+    it("deletes the user's shopping list, and only theirs", async () => {
+        const admin = await createUser({ isAdmin: true });
+        const user = await createUser();
+        const other = await createUser();
+        await ShoppingList.create({ user: user._id, items: [{ name: "rice" }] });
+        await ShoppingList.create({ user: other._id, items: [{ name: "eggs" }] });
+
+        await users.deleteUser(user._id.toString(), asRequester(admin));
+
+        expect(await ShoppingList.countDocuments({ user: user._id })).toBe(0);
+        expect(await ShoppingList.countDocuments({ user: other._id })).toBe(1);
     });
 
     it("deletes the user's emailed-link tokens", async () => {

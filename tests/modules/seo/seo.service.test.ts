@@ -58,7 +58,7 @@ describe("recipeSharePage", () => {
     it("falls back to the site's own card and image", () => {
         const html = recipeSharePage(null);
 
-        expect(html).toContain("<title>Wasfa · Cook with what you have</title>");
+        expect(html).toContain("<title>Wasfa</title>");
         expect(html).toContain('<meta property="og:image" content="http://localhost:5173/og-default.png" />');
         expect(html).toContain('<meta property="og:type" content="website" />');
     });

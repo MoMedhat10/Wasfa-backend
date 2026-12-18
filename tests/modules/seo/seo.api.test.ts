@@ -26,7 +26,7 @@ describe("GET /api/share/recipe/:id", () => {
         const res = await request(app).get("/api/share/recipe/6650f0c2a1b2c3d4e5f60718");
 
         expect(res.status).toBe(404);
-        expect(res.text).toContain("<title>Wasfa · Cook with what you have</title>");
+        expect(res.text).toContain("<title>Wasfa</title>");
     });
 
     it("sends the site card with 404 for an id that isn't one", async () => {
